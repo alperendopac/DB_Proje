@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Dashboard Overview')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="grid-kpi">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Products</div>
+                    <div class="kpi-value" th:text="${totalProducts}">0</div>
+                    <div class="kpi-sub"><span th:text="${totalCategories}">0</span> categories &middot; <span th:text="${totalSuppliers}">0</span> suppliers</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Low-Stock Alerts</div>
+                    <div class="kpi-value" th:style="${lowStockCount > 0} ? 'color: var(--danger);' : 'color: var(--success);'" th:text="${lowStockCount}">0</div>
+                    <div class="kpi-sub">Items at or below minimum level</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Inventory Valuation</div>
+                    <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(inventoryValue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                    <div class="kpi-sub">Active stock value</div>
+                </div>
+                <div class="kpi-card" th:if="${@perm.can('sales', 'SELECT')}">
+                    <div class="kpi-label">Today / Total Sales</div>
+                    <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(todayRevenue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                    <div class="kpi-sub"><span th:text="${totalSalesCount}">0</span> total orders (<span th:text="${currencySymbol} + ${#numbers.formatDecimal(totalRevenue, 1, 'COMMA', 2, 'POINT')}">$0.00</span>)</div>
+                </div>
+                <div class="kpi-card" th:if="${@perm.can('calisanlar', 'SELECT')}">
+                    <div class="kpi-label">Employees (Çalışanlar)</div>
+                    <div class="kpi-value" th:text="${totalEmployees}">0</div>
+                    <div class="kpi-sub"><a th:href="@{/employees}">Open Employees Table &rarr;</a></div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Low-Stock Alerts</h2>
+                        <div style="display:flex; gap:6px;">
+                            <a th:if="${@perm.can('products', 'SELECT')}" th:href="@{/products(lowStockOnly=true)}" class="btn btn-secondary btn-sm">View All</a>
+                            <a th:if="${@perm.can('stock_movements', 'INSERT')}" th:href="@{/stock}" class="btn btn-secondary btn-sm">Restock Items</a>
+                        </div>
+                    </div>
+                    <div class="table-wrap" th:if="${!#lists.isEmpty(lowStockProducts)}">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Product</th>
+                                <th>Stock</th>
+                                <th>Min Level</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${lowStockProducts}">
+                                <td th:text="${p.sku}">SKU</td>
+                                <td th:text="${p.name}">Name</td>
+                                <td><span class="badge badge-danger" th:text="${p.stockQuantity}">0</span></td>
+                                <td th:text="${p.minStockLevel}">10</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p th:if="${#lists.isEmpty(lowStockProducts)}" style="color: var(--success);">All active products have healthy stock levels.</p>
+                </div>
+
+                <div class="card" th:if="${@perm.can('sales', 'SELECT')}">
+                    <div class="card-header">
+                        <h2>Recent Sales</h2>
+                        <a th:if="${@perm.can('sales', 'INSERT')}" th:href="@{/sales}" class="btn btn-primary btn-sm">New Sale</a>
+                    </div>
+                    <div class="table-wrap" th:if="${!#lists.isEmpty(recentSales)}">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Sale #</th>
+                                <th>Customer</th>
+                                <th>Cashier</th>
+                                <th>Total</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="s : ${recentSales}">
+                                <td><a th:href="@{/sales/{id}(id=${s.saleId})}" th:text="'#' + ${s.saleId}">#1</a></td>
+                                <td th:text="${s.customerName}">Walk-in</td>
+                                <td th:text="${s.username}">staff</td>
+                                <td th:text="${currencySymbol} + ${#numbers.formatDecimal(s.totalAmount, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p th:if="${#lists.isEmpty(recentSales)}" style="color: var(--text-muted);">No sales recorded yet.</p>
+                </div>
+
+                <!-- Show active role privileges summary card when user does not see sales (e.g. CALISAN / REYON_SEFI) -->
+                <div class="card" th:unless="${@perm.can('sales', 'SELECT')}">
+                    <div class="card-header">
+                        <h2>Active Role &amp; Table Privileges</h2>
+                        <span class="badge badge-staff" th:text="${currentRoleDisplayName}">Role</span>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+                        Your currently granted database object privileges (dynamically managed by Admin via <code>GRANT</code> / <code>REVOKE</code>):
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Table</th>
+                                <th>Granted Privileges</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="entry : ${currentTablePrivs}">
+                                <td><code th:text="${entry.key}">products</code></td>
+                                <td>
+                                    <span th:if="${#sets.isEmpty(entry.value)}" style="color:var(--text-muted); font-size:0.82rem;">None</span>
+                                    <span th:each="pr : ${entry.value}" class="badge badge-neutral" style="margin-right:4px;" th:text="${pr}">SELECT</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" sec:authorize="hasRole('ADMIN')">
+                <div class="card-header">
+                    <h2>Administrator Quick Actions</h2>
+                    <span class="badge badge-admin" th:text="${totalUsers} + ' Registered Users'">0 Users</span>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a th:href="@{/admin/privileges}" class="btn btn-primary">Role &amp; Privilege Control (GRANT / REVOKE)</a>
+                    <a th:href="@{/admin/users}" class="btn btn-secondary">Manage Users &amp; Roles</a>
+                    <a th:href="@{/admin/operations}" class="btn btn-secondary">System Settings &amp; DB Stats</a>
+                    <a th:href="@{/admin/audit-logs}" class="btn btn-secondary">View Audit Logs</a>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

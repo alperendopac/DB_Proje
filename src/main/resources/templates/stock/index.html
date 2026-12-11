@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Stock Movements')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Stock Entries & Movements')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card" th:if="${@perm.can('stock_movements', 'INSERT')}">
+                <div class="card-header">
+                    <h2>Record Stock Movement</h2>
+                </div>
+                <div class="form-group" style="max-width:360px;">
+                    <label for="stockProductSearch">Filter Product List (by Name or SKU)</label>
+                    <input type="text" id="stockProductSearch" placeholder="Type to search across all products..." oninput="filterProductDropdown(this.value, 'productId', false)">
+                </div>
+                <form th:action="@{/stock/record}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label for="productId">Product *</label>
+                        <select id="productId" name="productId" required>
+                            <option th:each="p : ${products}"
+                                    th:value="${p.productId}"
+                                    th:text="${p.sku + ' - ' + p.name + ' (Current: ' + p.stockQuantity + ')'}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="movementType">Movement Type *</label>
+                        <select id="movementType" name="movementType" required>
+                            <option value="IN">IN (Restock / Receiving)</option>
+                            <option value="OUT">OUT (Damaged / Spoiled / Removal)</option>
+                            <option value="ADJUSTMENT">ADJUSTMENT (Set Exact Stock Count)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantity">Quantity *</label>
+                        <input type="number" id="quantity" name="quantity" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="note">Note</label>
+                        <input type="text" id="note" name="note" placeholder="Invoice #, reason, etc.">
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary">Record Movement</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Recent Stock Movement History</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Timestamp</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Recorded By</th>
+                            <th th:if="${@perm.can('stock_movements', 'UPDATE')}">Quantity &amp; Note (Update)</th>
+                            <th th:unless="${@perm.can('stock_movements', 'UPDATE')}">Quantity</th>
+                            <th th:unless="${@perm.can('stock_movements', 'UPDATE')}">Note</th>
+                            <th th:if="${@perm.can('stock_movements', 'DELETE')}">Delete</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${movements}">
+                            <td th:text="${m.movementId}">1</td>
+                            <td th:text="${#temporals.format(m.createdAt, 'yyyy-MM-dd HH:mm')}">2026-01-01</td>
+                            <td th:text="${m.productSku + ' - ' + m.productName}">Product</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${m.movementType == 'IN'} ? 'badge-success' : (${m.movementType == 'OUT'} ? 'badge-danger' : 'badge-warning')"
+                                      th:text="${m.movementType}">IN</span>
+                            </td>
+                            <td th:text="${m.username}">admin</td>
+                            <td th:if="${@perm.can('stock_movements', 'UPDATE')}">
+                                <form th:action="@{/stock/{id}/update(id=${m.movementId})}" method="post"
+                                      style="display:flex; gap:6px; align-items:center;">
+                                    <input type="number" name="quantity" min="1" th:value="${m.quantity}" style="width:80px;" required>
+                                    <input type="text" name="note" th:value="${m.note}" placeholder="Note" style="min-width:140px;">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+                                </form>
+                            </td>
+                            <td th:unless="${@perm.can('stock_movements', 'UPDATE')}" th:text="${m.quantity}">10</td>
+                            <td th:unless="${@perm.can('stock_movements', 'UPDATE')}" th:text="${m.note}">Note</td>
+                            <td th:if="${@perm.can('stock_movements', 'DELETE')}">
+                                <form th:action="@{/stock/{id}/delete(id=${m.movementId})}" method="post"
+                                      onsubmit="return confirm('Delete this movement and reverse its stock effect?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script>
+    let searchTimer;
+    function filterProductDropdown(query, selectId, includePrice) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            fetch('/products/api/search?q=' + encodeURIComponent(query))
+                .then(r => r.json())
+                .then(items => {
+                    const sel = document.getElementById(selectId);
+                    sel.innerHTML = '';
+                    items.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.productId;
+                        opt.textContent = p.sku + ' - ' + p.name + ' (Stock: ' + p.stockQuantity + ')';
+                        sel.appendChild(opt);
+                    });
+                });
+        }, 200);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Inventory & Sales Reports')}"></header>
+        <main class="content">
+            <div class="grid-kpi">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Sales Orders</div>
+                    <div class="kpi-value" th:text="${totalSalesCount}">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Sales Revenue</div>
+                    <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(totalRevenue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Current Inventory Value</div>
+                    <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(inventoryValue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Low-Stock Alert Report</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Product</th>
+                                <th>Supplier</th>
+                                <th>Stock</th>
+                                <th>Min</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${lowStockProducts}">
+                                <td th:text="${p.sku}">SKU</td>
+                                <td th:text="${p.name}">Name</td>
+                                <td th:text="${p.supplierName}">Supplier</td>
+                                <td><span class="badge badge-danger" th:text="${p.stockQuantity}">0</span></td>
+                                <td th:text="${p.minStockLevel}">10</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(lowStockProducts)}">
+                                <td colspan="5" style="color:var(--success);">No low-stock products.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Sales by Category</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Units Sold</th>
+                                <th>Revenue</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row : ${categorySales}">
+                                <td th:text="${row['category_name']}">Category</td>
+                                <td th:text="${row['units_sold']}">0</td>
+                                <td th:text="${currencySymbol} + ${#numbers.formatDecimal(row['revenue'], 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Top Selling Products</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Units Sold</th>
+                                <th>Revenue</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row : ${topSellingProducts}">
+                                <td th:text="${row['sku']}">SKU</td>
+                                <td th:text="${row['name']}">Product</td>
+                                <td th:text="${row['category_name']}">Category</td>
+                                <td th:text="${row['total_units_sold']}">0</td>
+                                <td th:text="${currencySymbol} + ${#numbers.formatDecimal(row['total_revenue'], 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(topSellingProducts)}">
+                                <td colspan="5" style="color:var(--text-muted);">No sales data available yet.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Daily Sales Summary (Latest 14 Sale Days)</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Orders</th>
+                                <th>Daily Revenue</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row : ${dailySales}">
+                                <td th:text="${row['sale_day']}">2026-12-04</td>
+                                <td th:text="${row['sale_count']}">0</td>
+                                <td th:text="${currencySymbol} + ${#numbers.formatDecimal(row['daily_total'], 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(dailySales)}">
+                                <td colspan="3" style="color:var(--text-muted);">No daily sales recorded in the last 14 days.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

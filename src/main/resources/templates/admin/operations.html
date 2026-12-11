@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin - System Operations')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Admin: System Operations & Configuration')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="grid-kpi">
+                <div class="kpi-card">
+                    <div class="kpi-label">Database Size</div>
+                    <div class="kpi-value" th:text="${dbSize}">0 MB</div>
+                    <div class="kpi-sub">PostgreSQL active database</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Sales Operations Mode</div>
+                    <div class="kpi-value" th:style="${salesEnabled} ? 'color: var(--success);' : 'color: var(--danger);'"
+                         th:text="${salesEnabled} ? 'ACTIVE' : 'PAUSED'">ACTIVE</div>
+                    <div class="kpi-sub">Controlled via <code>sales_enabled</code></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>System Configuration Parameters</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Setting Key</th>
+                            <th>Description</th>
+                            <th>Value &amp; Update</th>
+                            <th>Last Updated</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${settings}">
+                            <td><code th:text="${s.settingKey}">key</code></td>
+                            <td th:text="${s.description}">desc</td>
+                            <td>
+                                <form th:action="@{/admin/operations/settings/update}" method="post"
+                                      style="display:flex; gap:8px; align-items:center;">
+                                    <input type="hidden" name="settingKey" th:value="${s.settingKey}">
+                                    <input type="text" name="settingValue" th:value="${s.settingValue}" required style="max-width:220px;">
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                </form>
+                            </td>
+                            <td>
+                                <span th:if="${s.updatedAt != null}"
+                                      th:text="${#temporals.format(s.updatedAt, 'yyyy-MM-dd HH:mm')} + (${s.updatedByUsername != null} ? ' by ' + ${s.updatedByUsername} : '')">
+                                </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Bulk Stock Threshold &amp; Dataset Operations</h2>
+                    </div>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:14px;">
+                        Apply a uniform minimum stock alert threshold across all products in the database (DML bulk update).
+                    </p>
+                    <form th:action="@{/admin/operations/apply-threshold}" method="post"
+                          style="display:flex; gap:10px; align-items:flex-end; margin-bottom: 20px;">
+                        <div class="form-group" style="margin-bottom:0; max-width:180px;">
+                            <label for="threshold">New Min Stock Level</label>
+                            <input type="number" id="threshold" name="threshold" min="0" value="10" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger"
+                                onclick="return confirm('Overwrite min_stock_level on ALL products?');">
+                            Apply to All Products
+                        </button>
+                    </form>
+
+                    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+
+                    <h3 style="font-size:0.98rem; margin-bottom:6px;">Excel Dataset Importer</h3>
+                    <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">
+                        Dataset file: <code th:text="${datasetPath}">supermarket_inventory_data2.xlsx</code>
+                        <span class="badge" th:classappend="${datasetFileExists} ? 'badge-success' : 'badge-danger'"
+                              th:text="${datasetFileExists} ? 'Found' : 'Not Found'">Found</span>
+                    </p>
+                    <form th:action="@{/admin/operations/import-dataset}" method="post"
+                          onsubmit="return confirm('Import any new products, categories, suppliers, and sales from the Excel dataset?');">
+                        <button type="submit" class="btn btn-primary" th:disabled="${!datasetFileExists}">
+                            Import / Sync Excel Dataset
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Database Table Statistics (Live DQL)</h2>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;" th:text="${pgVersion}">PostgreSQL</p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Table Name</th>
+                                <th>Row Count</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="t : ${tableStats}">
+                                <td><code th:text="${t.tableName}">table</code></td>
+                                <td th:text="${t.rowCount}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Categories')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Category Management')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card" th:if="${@perm.can('categories', 'INSERT')}">
+                <div class="card-header">
+                    <h2>Add Category</h2>
+                </div>
+                <form th:action="@{/categories/create}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Category Name *</label>
+                        <input type="text" id="name" name="name" required placeholder="e.g. Fresh Produce">
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <input type="text" id="description" name="description" placeholder="Short description">
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary">Add Category</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Categories</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Products</th>
+                            <th th:if="${@perm.can('categories', 'UPDATE')}">Update</th>
+                            <th th:if="${@perm.can('categories', 'DELETE')}">Delete</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${categories}">
+                            <td th:text="${c.categoryId}">1</td>
+                            <th:block th:if="${@perm.can('categories', 'UPDATE')}">
+                                <td colspan="4">
+                                    <form th:action="@{/categories/{id}/update(id=${c.categoryId})}" method="post"
+                                          style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                        <input type="text" name="name" th:value="${c.name}" required style="max-width:190px;">
+                                        <input type="text" name="description" th:value="${c.description}" style="flex:1; min-width:180px;">
+                                        <span class="badge badge-neutral" th:text="${c.productCount} + ' products'">0 products</span>
+                                        <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+                                    </form>
+                                </td>
+                            </th:block>
+                            <th:block th:unless="${@perm.can('categories', 'UPDATE')}">
+                                <td th:text="${c.name}">Name</td>
+                                <td th:text="${c.description}">Description</td>
+                                <td><span class="badge badge-neutral" th:text="${c.productCount} + ' products'">0 products</span></td>
+                            </th:block>
+                            <td th:if="${@perm.can('categories', 'DELETE')}">
+                                <form th:action="@{/categories/{id}/delete(id=${c.categoryId})}" method="post"
+                                      onsubmit="return confirm('Delete this category?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

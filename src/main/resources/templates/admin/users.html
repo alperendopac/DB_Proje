@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin - User Management')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Admin: User & Role Management')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Create New User</h2>
+                </div>
+                <form th:action="@{/admin/users/create}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label for="username">Username *</label>
+                        <input type="text" id="username" name="username" required placeholder="e.g. cashier2">
+                    </div>
+                    <div class="form-group">
+                        <label for="fullName">Full Name *</label>
+                        <input type="text" id="fullName" name="fullName" required placeholder="e.g. Ali Yilmaz">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" required placeholder="ali@market.local">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Initial Password (min 6 chars) *</label>
+                        <input type="password" id="password" name="password" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="role">Role *</label>
+                        <select id="role" name="role" required>
+                            <option th:each="r : ${roles}"
+                                    th:value="${r.roleCode}"
+                                    th:text="${r.displayName + ' (' + r.roleCode + ')'}"
+                                    th:selected="${r.roleCode == 'CALISAN'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="active" name="active" value="true" checked>
+                            <label for="active">Active immediately</label>
+                        </div>
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary">Create User</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Registered Users</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td th:text="${u.userId}">1</td>
+                            <td><strong th:text="${u.username}">admin</strong></td>
+                            <td th:text="${u.fullName}">System Admin</td>
+                            <td th:text="${u.email}">admin@market.local</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${u.role == 'ADMIN'} ? 'badge-admin' : (${u.role == 'MUDUR'} ? 'badge-mudur' : (${u.role == 'REYON_SEFI'} ? 'badge-reyon' : 'badge-staff'))"
+                                      th:text="${u.role}">ADMIN</span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${u.active} ? 'badge-success' : 'badge-danger'"
+                                      th:text="${u.active} ? 'Active' : 'Inactive'">Active</span>
+                            </td>
+                            <td th:text="${u.lastLoginAt != null} ? ${#temporals.format(u.lastLoginAt, 'yyyy-MM-dd HH:mm')} : 'Never'">Never</td>
+                            <td style="white-space:nowrap;">
+                                <a th:href="@{/admin/users/{id}/edit(id=${u.userId})}" class="btn btn-secondary btn-sm">Edit</a>
+
+                                <form th:action="@{/admin/users/{id}/toggle-status(id=${u.userId})}" method="post" class="inline-form">
+                                    <button type="submit" class="btn btn-secondary btn-sm"
+                                            th:text="${u.active} ? 'Deactivate' : 'Activate'">Toggle</button>
+                                </form>
+
+                                <form th:action="@{/admin/users/{id}/delete(id=${u.userId})}" method="post" class="inline-form"
+                                      onsubmit="return confirm('Delete this user?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

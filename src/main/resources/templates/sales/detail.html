@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Sale Receipt')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Sale Receipt #' + ${sale.saleId})}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card" style="max-width: 780px;">
+                <div class="card-header">
+                    <h2 th:text="'Receipt #' + ${sale.saleId}">Receipt #1</h2>
+                    <a th:href="@{/sales}" class="btn btn-secondary btn-sm">Back to Sales</a>
+                </div>
+
+                <p style="margin-bottom: 14px; color: var(--text-muted);">
+                    Customer: <strong th:text="${sale.customerName}">Walk-in</strong> &middot;
+                    Cashier: <strong th:text="${sale.username}">staff</strong> &middot;
+                    Date: <strong th:text="${#temporals.format(sale.saleDate, 'yyyy-MM-dd HH:mm:ss')}">Date</strong>
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product</th>
+                            <th>Unit Price</th>
+                            <th>Quantity</th>
+                            <th>Subtotal</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${sale.items}">
+                            <td th:text="${item.productSku}">SKU</td>
+                            <td th:text="${item.productName}">Product</td>
+                            <td th:text="${currencySymbol} + ${#numbers.formatDecimal(item.unitPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            <td th:text="${item.quantity}">1</td>
+                            <td th:text="${currencySymbol} + ${#numbers.formatDecimal(item.subtotal, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr>
+                            <th colspan="4" style="text-align:right;">Total Amount:</th>
+                            <th th:text="${currencySymbol} + ${#numbers.formatDecimal(sale.totalAmount, 1, 'COMMA', 2, 'POINT')}">$0.00</th>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;">
+
+                <div th:if="${@perm.can('sales', 'UPDATE') or @perm.can('sales', 'DELETE')}"
+                     style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;">
+                    <form th:if="${@perm.can('sales', 'UPDATE')}"
+                          th:action="@{/sales/{id}/update(id=${sale.saleId})}" method="post"
+                          style="display:flex; gap:8px; align-items:flex-end;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label for="customerName">Update Customer Name</label>
+                            <input type="text" id="customerName" name="customerName" th:value="${sale.customerName}" required>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Update Sale</button>
+                    </form>
+
+                    <form th:if="${@perm.can('sales', 'DELETE')}"
+                          th:action="@{/sales/{id}/delete(id=${sale.saleId})}" method="post"
+                          onsubmit="return confirm('Delete this sale and restore item stock back to inventory?');">
+                        <button type="submit" class="btn btn-danger">Delete Sale &amp; Restore Stock</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

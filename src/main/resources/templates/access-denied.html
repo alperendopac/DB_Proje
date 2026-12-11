@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Access Denied')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Access Denied')}"></header>
+        <main class="content">
+            <div class="card">
+                <h2>403 - Access Denied (Insufficient Database Privileges)</h2>
+                <p style="margin: 12px 0; color: var(--text-muted);">
+                    Your current role (<strong th:text="${currentRoleDisplayName != '' ? currentRoleDisplayName + ' / ' + currentUserRole : currentUserRole}">CALISAN</strong>)
+                    does not hold the required object or system privilege for this operation.
+                    An <strong>ADMIN</strong> can dynamically grant access from <em>Admin &rarr; Role &amp; Privilege Control</em>.
+                </p>
+                <a th:href="@{/}" class="btn btn-primary">Return to Dashboard</a>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

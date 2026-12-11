@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin - Role & Privilege Control')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Admin: Role & Privilege Control (GRANT / REVOKE)')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${executedSqlList != null and !#lists.isEmpty(executedSqlList)}" class="card" style="border-left: 4px solid var(--success);">
+                <div class="card-header" style="margin-bottom:8px;">
+                    <h3>Executed PostgreSQL DCL Statements</h3>
+                    <span class="badge badge-success">Live DBMS Sync</span>
+                </div>
+                <pre class="sql-preview" th:text="${#strings.listJoin(executedSqlList, '&#10;')}">GRANT SELECT ON TABLE calisanlar TO role_reyon_sefi;</pre>
+            </div>
+
+            <!-- Section 1: Live PostgreSQL Tables Discovered Directly from information_schema.tables -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Live Database Tables (<code>information_schema.tables</code>)</h2>
+                    <span class="badge badge-success" th:text="${#lists.size(liveTables)} + ' live PostgreSQL tables'">0 tables</span>
+                </div>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+                    Discovered dynamically from PostgreSQL's <code>information_schema.tables</code> and <code>information_schema.columns</code> (no hardcoded table list).
+                    Only tables that actually exist in the active <code>public</code> schema are shown below and available for <code>GRANT</code> / <code>REVOKE</code>.
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Table Name</th>
+                            <th>Columns (<code>information_schema.columns</code>)</th>
+                            <th>Rows</th>
+                            <th>Type / View</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t : ${liveTables}">
+                            <td><strong th:text="${t.tableName}">calisanlar</strong></td>
+                            <td><code style="font-size:0.8rem;" th:text="${t.columnsSummary}">calisan_id, isim, soyisim</code></td>
+                            <td><span class="badge badge-neutral" th:text="${t.rowCount}">0</span></td>
+                            <td style="white-space:nowrap;">
+                                <a th:if="${t.appRoute != null}" th:href="@{${t.appRoute}}" class="btn btn-secondary btn-sm">Open Table &rarr;</a>
+                                <span th:if="${t.internalRbac}" class="badge badge-admin">RBAC Metadata</span>
+                                <span th:if="${t.appRoute == null and !t.internalRbac}" class="badge badge-neutral">DB Table</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(liveTables)}">
+                            <td colspan="4" style="text-align:center; color:var(--text-muted);">No tables found in PostgreSQL public schema.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 2: Direct SQL DCL Command Runner (Slide 16-17, 21-22) -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>SQL DCL Console — GRANT / REVOKE Object Privileges</h2>
+                    <form th:action="@{/admin/privileges/reset-defaults}" method="post" class="inline-form"
+                          onsubmit="return confirm('Reset CALISAN, REYON_SEFI, MUDUR, and ADMIN back to default privileges?');">
+                        <button type="submit" class="btn btn-secondary btn-sm">Reset Default Privileges</button>
+                    </form>
+                </div>
+                <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+                    Execute live <code>GRANT</code> or <code>REVOKE</code> object privileges on any existing PostgreSQL table for any non-admin role.
+                    Changes apply immediately to both PostgreSQL (<code>information_schema.role_table_grants</code>) and the live application UI/API without requiring users to re-login.
+                </p>
+
+                <form th:action="@{/admin/privileges/execute-dcl}" method="post" class="form-grid" id="dclForm">
+                    <div class="form-group">
+                        <label for="dclAction">Command *</label>
+                        <select id="dclAction" name="action" onchange="updateSqlPreview()" required>
+                            <option value="GRANT">GRANT</option>
+                            <option value="REVOKE">REVOKE</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dclPrivilege">Object Privilege *</label>
+                        <select id="dclPrivilege" name="privilege" onchange="updateSqlPreview()" required>
+                            <option value="SELECT">SELECT (Read)</option>
+                            <option value="INSERT">INSERT (Create)</option>
+                            <option value="UPDATE">UPDATE (Modify)</option>
+                            <option value="DELETE">DELETE (Remove)</option>
+                            <option value="ALL">ALL (SELECT, INSERT, UPDATE, DELETE)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dclTable">ON Table (Live DB Tables) *</label>
+                        <select id="dclTable" name="tableName" onchange="updateSqlPreview()" required>
+                            <option th:each="tbl : ${manageableTables}"
+                                    th:value="${tbl.tableName}"
+                                    th:text="${tbl.tableName + ' (' + tbl.rowCount + ' rows)'}"
+                                    th:selected="${tbl.tableName == 'calisanlar'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dclRole">TO / FROM Role *</label>
+                        <select id="dclRole" name="roleCode" onchange="updateSqlPreview()" required>
+                            <option th:each="r : ${roles}"
+                                    th:if="${r.roleCode != 'ADMIN'}"
+                                    th:value="${r.roleCode}"
+                                    th:attr="data-pg=${r.pgRoleName}"
+                                    th:text="${r.displayName + ' (' + r.roleCode + ')'}"
+                                    th:selected="${r.roleCode == 'REYON_SEFI'}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary">Execute DCL</button>
+                    </div>
+                </form>
+
+                <div style="margin-top:8px;">
+                    <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">SQL PREVIEW:</span>
+                    <pre class="sql-preview" id="sqlPreviewBox">GRANT SELECT ON TABLE calisanlar TO role_reyon_sefi;</pre>
+                </div>
+            </div>
+
+            <!-- Section 3: Interactive Role-Table Privilege Matrix (Live DB Tables Only) -->
+            <div th:each="role : ${roles}" class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 style="display:inline;" th:text="${role.displayName}">Role Name</h2>
+                        <span class="badge" style="margin-left:8px;"
+                              th:classappend="${role.roleCode == 'ADMIN'} ? 'badge-admin' : (${role.roleCode == 'MUDUR'} ? 'badge-mudur' : (${role.roleCode == 'REYON_SEFI'} ? 'badge-reyon' : 'badge-staff'))"
+                              th:text="${role.roleCode}">ROLE</span>
+                        <code style="margin-left:8px; font-size:0.8rem; color:var(--text-muted);" th:text="'PG Role: ' + ${role.pgRoleName}">role_x</code>
+                        <span class="badge badge-neutral" style="margin-left:6px;" th:text="${role.userCount} + ' user(s)'">0 users</span>
+                    </div>
+                    <div th:if="${!role.system and role.userCount == 0}">
+                        <form th:action="@{/admin/privileges/roles/{code}/delete(code=${role.roleCode})}" method="post" class="inline-form"
+                              onsubmit="return confirm('Drop this custom role from both the application and PostgreSQL?');">
+                            <button type="submit" class="btn btn-danger btn-sm">DROP ROLE</button>
+                        </form>
+                    </div>
+                </div>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;" th:text="${role.description}">Description</p>
+
+                <!-- Read-only matrix for ADMIN -->
+                <div th:if="${role.roleCode == 'ADMIN'}">
+                    <div class="alert alert-success" style="margin-bottom:12px;">
+                        <strong>ADMIN</strong> holds all System Privileges (<code>CREATE USER</code>, <code>CREATE ROLE</code>, <code>GRANT/REVOKE</code>, <code>SYSTEM_OPERATIONS</code>) and all Object Privileges (<code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) on every table in PostgreSQL.
+                    </div>
+                </div>
+
+                <!-- Editable matrix for all non-ADMIN roles -->
+                <form th:if="${role.roleCode != 'ADMIN'}"
+                      th:action="@{/admin/privileges/role/{code}/update(code=${role.roleCode})}"
+                      method="post">
+                    <div class="table-wrap">
+                        <table class="priv-matrix">
+                            <thead>
+                            <tr>
+                                <th>Database Table (Live PostgreSQL Object)</th>
+                                <th th:each="priv : ${objectPrivileges}" style="text-align:center;" th:text="${priv}">SELECT</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="tbl : ${manageableTables}">
+                                <td>
+                                    <strong th:text="${tbl.tableName}">calisanlar</strong>
+                                    <span class="badge badge-neutral" style="margin-left:6px;" th:text="${tbl.rowCount} + ' rows'">0 rows</span>
+                                    <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
+                                        <code th:text="${tbl.columnsSummary}">cols</code>
+                                    </div>
+                                </td>
+                                <td th:each="priv : ${objectPrivileges}" style="text-align:center;">
+                                    <label class="priv-check">
+                                        <input type="checkbox"
+                                               name="tablePrivs"
+                                               th:value="${tbl.tableName + ':' + priv}"
+                                               th:checked="${matrix.hasTablePrivilege(role.roleCode, tbl.tableName, priv)}">
+                                        <span th:text="${priv}">SELECT</span>
+                                    </label>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(manageableTables)}">
+                                <td colspan="5" style="text-align:center; color:var(--text-muted);">No manageable tables found in PostgreSQL.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+                        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                            <strong>System Privileges:</strong>
+                            <label class="checkbox-row" style="padding-top:0;">
+                                <input type="checkbox" checked disabled>
+                                <span><code>CREATE_SESSION</code></span>
+                            </label>
+                            <label class="checkbox-row" style="padding-top:0;">
+                                <input type="checkbox" checked disabled>
+                                <span><code>VIEW_DASHBOARD</code></span>
+                            </label>
+                            <label class="checkbox-row" style="padding-top:0;">
+                                <input type="checkbox"
+                                       name="systemPrivs"
+                                       value="VIEW_REPORTS"
+                                       th:checked="${matrix.hasSystemPrivilege(role.roleCode, 'VIEW_REPORTS')}">
+                                <span><code>VIEW_REPORTS</code></span>
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm"
+                                th:text="'Save &amp; Sync ' + ${role.displayName} + ' Privileges'">Save Privileges</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Section 4: CREATE ROLE (Slide 12) -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Create Custom Role (<code>CREATE ROLE</code>)</h2>
+                </div>
+                <form th:action="@{/admin/privileges/roles/create}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label for="newRoleCode">Role Code (Uppercase) *</label>
+                        <input type="text" id="newRoleCode" name="roleCode" required pattern="[A-Za-z][A-Za-z0-9_]{1,29}"
+                               placeholder="e.g. DEPO_SORUMLUSU">
+                    </div>
+                    <div class="form-group">
+                        <label for="newDisplayName">Display Name *</label>
+                        <input type="text" id="newDisplayName" name="displayName" required placeholder="e.g. Depo Sorumlusu">
+                    </div>
+                    <div class="form-group">
+                        <label for="newRoleDesc">Description</label>
+                        <input type="text" id="newRoleDesc" name="description" placeholder="Short description of responsibilities">
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-success">Execute CREATE ROLE</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Section 5: Confirming Granted Privileges via PostgreSQL Data Dictionary (Slide 19) -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>PostgreSQL Data Dictionary — <code>information_schema.role_table_grants</code></h2>
+                    <span class="badge badge-neutral" th:text="${#lists.size(pgGrants)} + ' active grants'">0 grants</span>
+                </div>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+                    Live verification directly from PostgreSQL's system catalog (PostgreSQL equivalent of Oracle's <code>ROLE_TAB_PRIVS</code> view).
+                    Active PostgreSQL roles in <code>pg_roles</code>:
+                    <span th:each="pgr : ${pgRoles}" class="badge badge-neutral" style="margin-right:4px;" th:text="${pgr}">role_x</span>
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Grantee (PostgreSQL Role)</th>
+                            <th>Schema</th>
+                            <th>Table Name</th>
+                            <th>Privilege Type</th>
+                            <th>Grantable</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="g : ${pgGrants}">
+                            <td><code th:text="${g.grantee}">role_calisan</code></td>
+                            <td th:text="${g.tableSchema}">public</td>
+                            <td><strong th:text="${g.tableName}">products</strong></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${g.privilegeType == 'SELECT'} ? 'badge-staff' : (${g.privilegeType == 'INSERT'} ? 'badge-success' : (${g.privilegeType == 'UPDATE'} ? 'badge-warning' : 'badge-danger'))"
+                                      th:text="${g.privilegeType}">SELECT</span>
+                            </td>
+                            <td th:text="${g.grantable}">NO</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(pgGrants)}">
+                            <td colspan="5" style="text-align:center; color:var(--text-muted);">No role grants found in PostgreSQL Data Dictionary.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    function updateSqlPreview() {
+        const action = document.getElementById('dclAction').value;
+        const priv = document.getElementById('dclPrivilege').value;
+        const tbl = document.getElementById('dclTable').value;
+        const roleSelect = document.getElementById('dclRole');
+        const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+        const pgRole = selectedOption ? (selectedOption.getAttribute('data-pg') || 'role_unknown') : 'role_unknown';
+        const prep = action === 'GRANT' ? 'TO' : 'FROM';
+        document.getElementById('sqlPreviewBox').textContent =
+            action + ' ' + priv + ' ON TABLE ' + tbl + ' ' + prep + ' ' + pgRole + ';';
+    }
+    document.addEventListener('DOMContentLoaded', updateSqlPreview);
+</script>
+</body>
+</html>

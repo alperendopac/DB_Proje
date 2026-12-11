@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${isEdit} ? 'Edit Product' : 'Add Product')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar(${isEdit} ? 'Edit Product' : 'Add New Product')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card" style="max-width: 760px;">
+                <div class="card-header">
+                    <h2 th:text="${isEdit} ? 'Update Product Details' : 'Create Product'">Product Form</h2>
+                    <a th:href="@{/products}" class="btn btn-secondary btn-sm">Back to Products</a>
+                </div>
+
+                <form th:action="${isEdit} ? @{/products/{id}/update(id=${product.productId})} : @{/products/create}"
+                      method="post">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="sku">SKU Code *</label>
+                            <input type="text" id="sku" name="sku" th:value="${product.sku}" required placeholder="e.g. SKU-5001">
+                        </div>
+                        <div class="form-group">
+                            <label for="name">Product Name *</label>
+                            <input type="text" id="name" name="name" th:value="${product.name}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="categoryId">Category *</label>
+                            <select id="categoryId" name="categoryId" required>
+                                <option th:each="c : ${categories}"
+                                        th:value="${c.categoryId}"
+                                        th:text="${c.name}"
+                                        th:selected="${product.categoryId != null and product.categoryId == c.categoryId}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="supplierId">Supplier *</label>
+                            <input type="text" id="supplierFilter" placeholder="Filter suppliers by name..."
+                                   oninput="filterSuppliers(this.value)" style="margin-bottom:6px;">
+                            <select id="supplierId" name="supplierId" required>
+                                <option th:each="s : ${suppliers}"
+                                        th:value="${s.supplierId}"
+                                        th:text="${s.name}"
+                                        th:selected="${product.supplierId != null and product.supplierId == s.supplierId}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="unitPrice">Unit Price *</label>
+                            <input type="number" step="0.01" min="0" id="unitPrice" name="unitPrice" th:value="${product.unitPrice}" required>
+                        </div>
+                        <div class="form-group" th:if="${!isEdit}">
+                            <label for="stockQuantity">Opening Stock Quantity *</label>
+                            <input type="number" min="0" id="stockQuantity" name="stockQuantity" th:value="${product.stockQuantity}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="minStockLevel">Minimum Stock Alert Level *</label>
+                            <input type="number" min="0" id="minStockLevel" name="minStockLevel" th:value="${product.minStockLevel}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <div class="checkbox-row">
+                                <input type="checkbox" id="active" name="active" value="true" th:checked="${product.active}">
+                                <label for="active">Active (available for sale)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 12px;">
+                        <button type="submit" class="btn btn-primary" th:text="${isEdit} ? 'Save Changes' : 'Create Product'">Save</button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+<script>
+    let supTimer;
+    function filterSuppliers(query) {
+        clearTimeout(supTimer);
+        supTimer = setTimeout(() => {
+            fetch('/products/api/suppliers?q=' + encodeURIComponent(query))
+                .then(r => r.json())
+                .then(items => {
+                    const sel = document.getElementById('supplierId');
+                    const prev = sel.value;
+                    sel.innerHTML = '';
+                    items.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s.supplierId;
+                        opt.textContent = s.name;
+                        sel.appendChild(opt);
+                    });
+                    if (prev) {
+                        sel.value = prev;
+                    }
+                });
+        }, 200);
+    }
+</script>
+</body>
+</html>

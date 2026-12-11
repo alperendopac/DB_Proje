@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Suppliers')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Supplier Management')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card" th:if="${@perm.can('suppliers', 'INSERT')}">
+                <div class="card-header">
+                    <h2>Add Supplier</h2>
+                </div>
+                <form th:action="@{/suppliers/create}" method="post" class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Company Name *</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactPerson">Contact Person</label>
+                        <input type="text" id="contactPerson" name="contactPerson">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone</label>
+                        <input type="text" id="phone" name="phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input type="text" id="address" name="address">
+                    </div>
+                    <div class="form-group" style="justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary">Add Supplier</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Suppliers <span class="badge badge-neutral" th:text="${totalItems} + ' total'">0 total</span></h2>
+                </div>
+
+                <form th:action="@{/suppliers}" method="get" class="filter-bar">
+                    <div class="form-group">
+                        <label for="keyword">Search Supplier</label>
+                        <input type="text" id="keyword" name="keyword" th:value="${keyword}" placeholder="Company or contact name">
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Search</button>
+                    <a th:href="@{/suppliers}" class="btn btn-secondary">Reset</a>
+                </form>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Contact</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Address</th>
+                            <th th:if="${@perm.can('suppliers', 'UPDATE') or @perm.can('suppliers', 'DELETE')}">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${suppliers}">
+                            <th:block th:if="${@perm.can('suppliers', 'UPDATE')}">
+                                <td colspan="5">
+                                    <form th:action="@{/suppliers/{id}/update(id=${s.supplierId})}" method="post"
+                                          style="display:grid; grid-template-columns: 1.1fr 0.9fr 0.9fr 1fr 1.1fr auto; gap:8px; align-items:center;">
+                                        <input type="text" name="name" th:value="${s.name}" required>
+                                        <input type="text" name="contactPerson" th:value="${s.contactPerson}" placeholder="Contact">
+                                        <input type="text" name="phone" th:value="${s.phone}" placeholder="Phone">
+                                        <input type="email" name="email" th:value="${s.email}" placeholder="Email">
+                                        <input type="text" name="address" th:value="${s.address}" placeholder="Address">
+                                        <div style="display:flex; gap:6px; align-items:center;">
+                                            <span class="badge badge-neutral" th:text="${s.productCount} + ' items'">0</span>
+                                            <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </th:block>
+                            <th:block th:unless="${@perm.can('suppliers', 'UPDATE')}">
+                                <td><strong th:text="${s.name}">Company</strong> <span class="badge badge-neutral" th:text="${s.productCount} + ' items'">0</span></td>
+                                <td th:text="${s.contactPerson}">Contact</td>
+                                <td th:text="${s.phone}">Phone</td>
+                                <td th:text="${s.email}">Email</td>
+                                <td th:text="${s.address}">Address</td>
+                            </th:block>
+                            <td th:if="${@perm.can('suppliers', 'UPDATE') or @perm.can('suppliers', 'DELETE')}">
+                                <form th:if="${@perm.can('suppliers', 'DELETE')}"
+                                      th:action="@{/suppliers/{id}/delete(id=${s.supplierId})}" method="post"
+                                      onsubmit="return confirm('Delete this supplier?');">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;">
+                    <span style="font-size:0.86rem; color:var(--text-muted);"
+                          th:text="'Page ' + (${currentPage} + 1) + ' of ' + ${totalPages} + ' (' + ${totalItems} + ' suppliers)'">Page 1 of 1</span>
+                    <div style="display:flex; gap:8px;">
+                        <a th:if="${currentPage > 0}"
+                           th:href="@{/suppliers(keyword=${keyword}, page=${currentPage - 1})}"
+                           class="btn btn-secondary btn-sm">&laquo; Previous</a>
+                        <a th:if="${currentPage + 1 < totalPages}"
+                           th:href="@{/suppliers(keyword=${keyword}, page=${currentPage + 1})}"
+                           class="btn btn-secondary btn-sm">Next &raquo;</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

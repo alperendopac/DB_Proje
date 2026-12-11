@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sales (POS)')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="main-area">
+        <header th:replace="~{fragments/layout :: topbar('Point of Sale & Sales History')}"></header>
+        <main class="content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${!salesEnabled}" class="alert alert-warning">
+                Sales operations are currently <strong>PAUSED</strong> by an Administrator in System Operations.
+            </div>
+
+            <div class="card" th:if="${@perm.can('sales', 'INSERT')}">
+                <div class="card-header">
+                    <h2>Record New Sale</h2>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addSaleRow()">+ Add Line Item</button>
+                </div>
+
+                <form th:action="@{/sales/record}" method="post">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="customerName">Customer Name</label>
+                            <input type="text" id="customerName" name="customerName" placeholder="Walk-in Customer">
+                        </div>
+                        <div class="form-group">
+                            <label for="posProductSearch">Quick Product Search (Name or SKU)</label>
+                            <input type="text" id="posProductSearch" placeholder="Filter dropdown options across all products..." oninput="filterAllSaleSelects(this.value)">
+                        </div>
+                    </div>
+
+                    <div id="sale-items-container">
+                        <div class="sale-row form-grid" style="align-items:end; margin-bottom:10px;">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Product *</label>
+                                <select name="productIds" required>
+                                    <option th:each="p : ${products}"
+                                            th:value="${p.productId}"
+                                            th:text="${p.sku + ' - ' + p.name + ' (' + currencySymbol + p.unitPrice + ' | Stock: ' + p.stockQuantity + ')'}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0; max-width:160px;">
+                                <label>Quantity *</label>
+                                <input type="number" name="quantities" min="1" value="1" required>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="removeSaleRow(this)">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <button type="submit" class="btn btn-success" th:disabled="${!salesEnabled}">Complete Sale &amp; Deduct Stock</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Recent Sales</h2>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Sale #</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Cashier</th>
+                            <th>Total</th>
+                            <th>Details</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${recentSales}">
+                            <td th:text="'#' + ${s.saleId}">#1</td>
+                            <td th:text="${#temporals.format(s.saleDate, 'yyyy-MM-dd HH:mm')}">Date</td>
+                            <td th:text="${s.customerName}">Customer</td>
+                            <td th:text="${s.username}">staff</td>
+                            <td th:text="${currencySymbol} + ${#numbers.formatDecimal(s.totalAmount, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                            <td><a th:href="@{/sales/{id}(id=${s.saleId})}" class="btn btn-secondary btn-sm">Receipt</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(recentSales)}">
+                            <td colspan="6" style="text-align:center; color:var(--text-muted);">No sales recorded yet.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const currencySymbol = /*[[${currencySymbol}]]*/ '$';
+
+    function addSaleRow() {
+        const container = document.getElementById('sale-items-container');
+        const firstRow = container.querySelector('.sale-row');
+        const clone = firstRow.cloneNode(true);
+        clone.querySelector('input[name="quantities"]').value = 1;
+        container.appendChild(clone);
+    }
+
+    function removeSaleRow(button) {
+        const container = document.getElementById('sale-items-container');
+        if (container.querySelectorAll('.sale-row').length > 1) {
+            button.closest('.sale-row').remove();
+        }
+    }
+
+    let posTimer;
+    function filterAllSaleSelects(query) {
+        clearTimeout(posTimer);
+        posTimer = setTimeout(() => {
+            fetch('/products/api/search?q=' + encodeURIComponent(query))
+                .then(r => r.json())
+                .then(items => {
+                    document.querySelectorAll('select[name="productIds"]').forEach(sel => {
+                        const prev = sel.value;
+                        sel.innerHTML = '';
+                        items.forEach(p => {
+                            const opt = document.createElement('option');
+                            opt.value = p.productId;
+                            opt.textContent = p.sku + ' - ' + p.name + ' (' + currencySymbol + p.unitPrice + ' | Stock: ' + p.stockQuantity + ')';
+                            sel.appendChild(opt);
+                        });
+                        if (prev) {
+                            sel.value = prev;
+                        }
+                    });
+                });
+        }, 200);
+    }
+</script>
+</body>
+</html>

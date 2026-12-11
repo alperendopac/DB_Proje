@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' - ' + ${marketName}">Market Inventory System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+<aside th:fragment="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+        <h1 th:text="${marketName}">Market Inventory</h1>
+        <span>CENG454 Database Project</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">Operations</div>
+        <a th:href="@{/}" class="nav-link" th:classappend="${activePage == 'dashboard'} ? 'active'">
+            <span>Dashboard</span>
+        </a>
+        <a th:if="${@perm.can('products', 'SELECT')}"
+           th:href="@{/products}" class="nav-link" th:classappend="${activePage == 'products'} ? 'active'">
+            <span>Products &amp; Stock</span>
+            <span class="nav-badge" th:if="${globalLowStockCount > 0}" th:text="${globalLowStockCount}">0</span>
+        </a>
+        <a th:if="${@perm.can('stock_movements', 'SELECT')}"
+           th:href="@{/stock}" class="nav-link" th:classappend="${activePage == 'stock'} ? 'active'">
+            <span>Stock Movements</span>
+        </a>
+        <a th:if="${@perm.can('categories', 'SELECT')}"
+           th:href="@{/categories}" class="nav-link" th:classappend="${activePage == 'categories'} ? 'active'">
+            <span>Categories</span>
+        </a>
+        <a th:if="${@perm.can('suppliers', 'SELECT')}"
+           th:href="@{/suppliers}" class="nav-link" th:classappend="${activePage == 'suppliers'} ? 'active'">
+            <span>Suppliers</span>
+        </a>
+        <a th:if="${@perm.can('sales', 'SELECT')}"
+           th:href="@{/sales}" class="nav-link" th:classappend="${activePage == 'sales'} ? 'active'">
+            <span>Sales (POS)</span>
+        </a>
+        <a th:if="${@perm.canSystem('VIEW_REPORTS')}"
+           th:href="@{/reports}" class="nav-link" th:classappend="${activePage == 'reports'} ? 'active'">
+            <span>Reports</span>
+        </a>
+
+        <div th:if="${@perm.can('calisanlar', 'SELECT')}">
+            <div class="nav-section">Human Resources</div>
+            <a th:href="@{/employees}" class="nav-link" th:classappend="${activePage == 'employees'} ? 'active'">
+                <span>Employees (Çalışanlar)</span>
+            </a>
+        </div>
+
+        <div sec:authorize="hasRole('ADMIN')">
+            <div class="nav-section">Admin Control</div>
+            <a th:href="@{/admin/privileges}" class="nav-link" th:classappend="${activePage == 'admin-privileges'} ? 'active'">
+                <span>Role &amp; Privilege Control</span>
+            </a>
+            <a th:href="@{/admin/users}" class="nav-link" th:classappend="${activePage == 'admin-users'} ? 'active'">
+                <span>User Management</span>
+            </a>
+            <a th:href="@{/admin/operations}" class="nav-link" th:classappend="${activePage == 'admin-operations'} ? 'active'">
+                <span>System Operations</span>
+            </a>
+            <a th:href="@{/admin/audit-logs}" class="nav-link" th:classappend="${activePage == 'admin-audit'} ? 'active'">
+                <span>Audit Logs</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-pill" style="margin-bottom: 0;">
+            <strong th:text="${currentUsername}">user</strong>
+            <span class="badge"
+                  th:classappend="${currentUserRole == 'ADMIN'} ? 'badge-admin' : (${currentUserRole == 'MUDUR'} ? 'badge-mudur' : (${currentUserRole == 'REYON_SEFI'} ? 'badge-reyon' : 'badge-staff'))"
+                  th:text="${currentRoleDisplayName != '' ? currentRoleDisplayName : currentUserRole}">ROLE</span>
+        </div>
+    </div>
+</aside>
+
+<header th:fragment="topbar(title)" class="topbar">
+    <div class="topbar-title" th:text="${title}">Page Title</div>
+    <div style="display:flex; align-items:center; gap:10px;">
+        <span th:if="${!salesEnabled}" class="badge badge-danger">Sales Paused (Maintenance)</span>
+        <span th:if="${salesEnabled}" class="badge badge-success">System Operational</span>
+        <form th:action="@{/logout}" method="post" class="inline-form">
+            <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+        </form>
+    </div>
+</header>
+
+<div th:fragment="alerts">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+</div>
+</body>
+</html>

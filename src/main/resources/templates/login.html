@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Market Stock &amp; Inventory System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="login-page">
+<div class="login-card">
+    <h1 th:text="${marketName}">Market Stock &amp; Inventory System</h1>
+    <p class="subtitle">Sign in with your assigned staff or administrator account.</p>
+
+    <div th:if="${param.error}" class="alert alert-danger">
+        Invalid username or password, or your account has been deactivated.
+    </div>
+    <div th:if="${param.logout}" class="alert alert-success">
+        You have been signed out successfully.
+    </div>
+
+    <form th:action="@{/login}" method="post">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus placeholder="Enter username">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required placeholder="Enter password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Sign In</button>
+    </form>
+
+    <div class="demo-box">
+        <strong>Demo Accounts (Seeded Roles):</strong><br>
+        Admin: <code>admin</code> / <code>admin123</code> (Full Control + GRANT/REVOKE)<br>
+        Müdür: <code>mudur</code> / <code>mudur123</code> (Inventory + Employees Table)<br>
+        Reyon Şefi: <code>reyon</code> / <code>reyon123</code> (Add/Remove Products &amp; Stock)<br>
+        Çalışan: <code>calisan</code> / <code>calisan123</code> (Read-Only Stock Check)
+    </div>
+</div>
+</body>
+</html>
