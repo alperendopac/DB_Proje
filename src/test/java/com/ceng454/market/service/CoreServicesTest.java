@@ -60,15 +60,15 @@ class CoreServicesTest {
     @Test
     void createUser_hashesPasswordAndLogsAudit() {
         when(userRepository.findByUsername("cashier1")).thenReturn(Optional.empty());
-        when(accessControlRepository.roleExists("CALISAN")).thenReturn(true);
+        when(accessControlRepository.roleExists("EMPLOYEE")).thenReturn(true);
         when(userRepository.insert(any(User.class))).thenReturn(10);
 
-        int id = adminService.createUser("cashier1", "Cashier One", "c1@market.local", "secret123", "CALISAN", true);
+        int id = adminService.createUser("cashier1", "Cashier One", "c1@market.local", "secret123", "EMPLOYEE", true);
 
         assertEquals(10, id);
         verify(userRepository).insert(argThat(u ->
                 "cashier1".equals(u.getUsername())
-                        && "CALISAN".equals(u.getRole())
+                        && "EMPLOYEE".equals(u.getRole())
                         && passwordEncoder.matches("secret123", u.getPasswordHash())
         ));
         verify(auditService).log(eq("USER_CREATED"), eq("USER"), eq("10"), anyString());
@@ -83,12 +83,12 @@ class CoreServicesTest {
         admin.setActive(true);
 
         when(userRepository.findById(1)).thenReturn(Optional.of(admin));
-        when(accessControlRepository.roleExists("CALISAN")).thenReturn(true);
+        when(accessControlRepository.roleExists("EMPLOYEE")).thenReturn(true);
 
         assertThrows(IllegalStateException.class, () -> adminService.toggleUserStatus(1, 1));
         assertThrows(IllegalStateException.class, () -> adminService.deleteUser(1, 1));
         assertThrows(IllegalStateException.class, () ->
-                adminService.updateUser(1, "Admin", "a@m.local", "CALISAN", true, 1));
+                adminService.updateUser(1, "Admin", "a@m.local", "EMPLOYEE", true, 1));
 
         User otherAdmin = new User();
         otherAdmin.setUserId(2);
@@ -125,7 +125,7 @@ class CoreServicesTest {
         when(productRepository.findById(1)).thenReturn(Optional.of(milk));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-                salesService.recordSale(2, "Ali", List.of(1), List.of(5)));
+                salesService.recordSale(2, "John", List.of(1), List.of(5)));
         assertTrue(ex.getMessage().contains("Insufficient stock"));
         verify(saleRepository, never()).insertSale(anyInt(), anyString(), any());
     }
@@ -142,10 +142,10 @@ class CoreServicesTest {
         milk.setActive(true);
 
         when(productRepository.findById(1)).thenReturn(Optional.of(milk));
-        when(saleRepository.insertSale(2, "Ali", new BigDecimal("7.50"))).thenReturn(99);
+        when(saleRepository.insertSale(2, "John", new BigDecimal("7.50"))).thenReturn(99);
         when(productRepository.deductStockIfSufficient(1, 3)).thenReturn(true);
 
-        int saleId = salesService.recordSale(2, "Ali", List.of(1), List.of(3));
+        int saleId = salesService.recordSale(2, "John", List.of(1), List.of(3));
 
         assertEquals(99, saleId);
         verify(saleRepository).insertSaleItem(99, 1, 3, new BigDecimal("2.50"), new BigDecimal("7.50"));

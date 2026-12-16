@@ -131,9 +131,9 @@ class LiveDatabaseIT {
 
     @Test
     void adminUserManagementAndSettings() {
-        int id = adminService.createUser("it_user", "IT User", "it@market.local", "secret123", "CALISAN", true);
-        adminService.updateUser(id, "IT User 2", "it2@market.local", "MUDUR", true, adminId());
-        assertEquals("MUDUR", userRepository.findById(id).orElseThrow().getRole());
+        int id = adminService.createUser("it_user", "IT User", "it@market.local", "secret123", "EMPLOYEE", true);
+        adminService.updateUser(id, "IT User 2", "it2@market.local", "MANAGER", true, adminId());
+        assertEquals("MANAGER", userRepository.findById(id).orElseThrow().getRole());
         adminService.toggleUserStatus(id, adminId());
         assertFalse(userRepository.findById(id).orElseThrow().isActive());
         adminService.deleteUser(id, adminId());
@@ -146,17 +146,17 @@ class LiveDatabaseIT {
 
     @Test
     void employeesTableSeededAndCrudWorks() {
-        assertTrue(employeeRepository.countAll() >= 10, "Seeded calisanlar table should have sample employees");
+        assertTrue(employeeRepository.countAll() >= 10, "Seeded employees table should have sample employees");
 
-        int newId = employeeService.createEmployee("Test", "Calisan", "Kasiyer", 25, new BigDecimal("32000.00"));
+        int newId = employeeService.createEmployee("Test", "Employee", "Cashier", 25, new BigDecimal("3200.00"));
         Employee created = employeeRepository.findById(newId).orElseThrow();
-        assertEquals("Test", created.getIsim());
-        assertEquals("Calisan", created.getSoyisim());
-        assertEquals("Kasiyer", created.getGorev());
-        assertEquals(25, created.getYas());
+        assertEquals("Test", created.getFirstName());
+        assertEquals("Employee", created.getLastName());
+        assertEquals("Cashier", created.getJobTitle());
+        assertEquals(25, created.getAge());
 
-        employeeService.updateEmployee(newId, "Test", "Calisan", "Reyon Şefi", 26, new BigDecimal("41000.00"));
-        assertEquals("Reyon Şefi", employeeRepository.findById(newId).orElseThrow().getGorev());
+        employeeService.updateEmployee(newId, "Test", "Employee", "Section Lead", 26, new BigDecimal("4100.00"));
+        assertEquals("Section Lead", employeeRepository.findById(newId).orElseThrow().getJobTitle());
 
         employeeService.deleteEmployee(newId);
         assertTrue(employeeRepository.findById(newId).isEmpty());
@@ -166,37 +166,37 @@ class LiveDatabaseIT {
     void dynamicGrantAndRevokeSyncsWithLivePostgreSqlDataDictionary() {
         // Verify live PostgreSQL table discovery from information_schema.tables (not hardcoded)
         List<String> liveTables = accessControlRepository.findLiveManageableTableNames();
-        assertTrue(liveTables.contains("calisanlar"), "calisanlar must exist in PostgreSQL information_schema.tables");
+        assertTrue(liveTables.contains("employees"), "employees must exist in PostgreSQL information_schema.tables");
         assertTrue(liveTables.contains("products"), "products must exist in PostgreSQL information_schema.tables");
         assertTrue(accessControlService.getAllLiveDatabaseTables().stream()
-                .anyMatch(t -> "calisanlar".equals(t.getTableName())
-                        && t.getColumnsSummary().contains("calisan_id")
-                        && t.getColumnsSummary().contains("maas")
+                .anyMatch(t -> "employees".equals(t.getTableName())
+                        && t.getColumnsSummary().contains("employee_id")
+                        && t.getColumnsSummary().contains("salary")
                         && t.getRowCount() >= 10));
 
-        // Default: REYON_SEFI has no SELECT on calisanlar
-        assertFalse(accessControlRepository.hasTablePrivilege("REYON_SEFI", "calisanlar", "SELECT"));
-        // Default: MUDUR has SELECT and INSERT on calisanlar
-        assertTrue(accessControlRepository.hasTablePrivilege("MUDUR", "calisanlar", "SELECT"));
-        assertTrue(accessControlRepository.hasTablePrivilege("MUDUR", "calisanlar", "INSERT"));
-        // Default: CALISAN only has SELECT on products & stock_movements
-        assertTrue(accessControlRepository.hasTablePrivilege("CALISAN", "products", "SELECT"));
-        assertFalse(accessControlRepository.hasTablePrivilege("CALISAN", "products", "INSERT"));
+        // Default: SECTION_LEAD has no SELECT on employees
+        assertFalse(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "employees", "SELECT"));
+        // Default: MANAGER has SELECT and INSERT on employees
+        assertTrue(accessControlRepository.hasTablePrivilege("MANAGER", "employees", "SELECT"));
+        assertTrue(accessControlRepository.hasTablePrivilege("MANAGER", "employees", "INSERT"));
+        // Default: EMPLOYEE only has SELECT on products & stock_movements
+        assertTrue(accessControlRepository.hasTablePrivilege("EMPLOYEE", "products", "SELECT"));
+        assertFalse(accessControlRepository.hasTablePrivilege("EMPLOYEE", "products", "INSERT"));
 
-        // Admin executes GRANT SELECT ON calisanlar TO role_reyon_sefi
-        String grantSql = accessControlService.executeDcl("GRANT", "SELECT", "calisanlar", "REYON_SEFI", "admin");
-        assertEquals("GRANT SELECT ON TABLE calisanlar TO role_reyon_sefi;", grantSql);
-        assertTrue(accessControlRepository.hasTablePrivilege("REYON_SEFI", "calisanlar", "SELECT"));
+        // Admin executes GRANT SELECT ON employees TO role_section_lead
+        String grantSql = accessControlService.executeDcl("GRANT", "SELECT", "employees", "SECTION_LEAD", "admin");
+        assertEquals("GRANT SELECT ON TABLE employees TO role_section_lead;", grantSql);
+        assertTrue(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "employees", "SELECT"));
 
         List<RoleTableGrant> pgGrants = accessControlRepository.findPgDataDictionaryGrants();
         assertTrue(pgGrants.stream().anyMatch(g ->
-                "role_reyon_sefi".equals(g.getGrantee())
-                        && "calisanlar".equals(g.getTableName())
+                "role_section_lead".equals(g.getGrantee())
+                        && "employees".equals(g.getTableName())
                         && "SELECT".equals(g.getPrivilegeType())));
 
-        // Admin executes REVOKE SELECT ON calisanlar FROM role_reyon_sefi
-        String revokeSql = accessControlService.executeDcl("REVOKE", "SELECT", "calisanlar", "REYON_SEFI", "admin");
-        assertEquals("REVOKE SELECT ON TABLE calisanlar FROM role_reyon_sefi;", revokeSql);
-        assertFalse(accessControlRepository.hasTablePrivilege("REYON_SEFI", "calisanlar", "SELECT"));
+        // Admin executes REVOKE SELECT ON employees FROM role_section_lead
+        String revokeSql = accessControlService.executeDcl("REVOKE", "SELECT", "employees", "SECTION_LEAD", "admin");
+        assertEquals("REVOKE SELECT ON TABLE employees FROM role_section_lead;", revokeSql);
+        assertFalse(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "employees", "SELECT"));
     }
 }

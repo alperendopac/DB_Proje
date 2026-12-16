@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Employees (Çalışanlar)')}"></head>
+<head th:replace="~{fragments/layout :: head('Employees')}"></head>
 <body>
 <div class="app-shell">
     <aside th:replace="~{fragments/layout :: sidebar}"></aside>
     <div class="main-area">
-        <header th:replace="~{fragments/layout :: topbar('Employees Directory (Çalışanlar Tablosu)')}"></header>
+        <header th:replace="~{fragments/layout :: topbar('Employees Directory')}"></header>
         <main class="content">
             <div th:replace="~{fragments/layout :: alerts}"></div>
 
@@ -14,81 +14,86 @@
                 <div class="kpi-card">
                     <div class="kpi-label">Total Employees</div>
                     <div class="kpi-value" th:text="${totalEmployees}">0</div>
-                    <div class="kpi-sub">Registered records in <code>calisanlar</code></div>
+                    <div class="kpi-sub">Registered records in <code>employees</code></div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-label">Average Age (Ort. Yaş)</div>
+                    <div class="kpi-label">Average Age</div>
                     <div class="kpi-value" th:text="${averageAge}">0</div>
                     <div class="kpi-sub">Years</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-label">Average Salary (Ort. Maaş)</div>
-                    <div class="kpi-value" th:text="${#numbers.formatDecimal(averageSalary, 1, 'COMMA', 2, 'POINT')} + ' TL'">0.00 TL</div>
+                    <div class="kpi-label">Average Salary</div>
+                    <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(averageSalary, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
                     <div class="kpi-sub">Monthly gross average</div>
                 </div>
                 <div class="kpi-card">
                     <div class="kpi-label">Total Monthly Payroll</div>
-                    <div class="kpi-value" th:text="${#numbers.formatDecimal(totalSalary, 1, 'COMMA', 2, 'POINT')} + ' TL'">0.00 TL</div>
-                    <div class="kpi-sub">Sum of <code>maas</code></div>
+                    <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(totalSalary, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                    <div class="kpi-sub">Sum of <code>salary</code></div>
                 </div>
             </div>
 
-            <div class="card" th:if="${@perm.can('calisanlar', 'INSERT')}">
+            <div class="card" th:if="${@perm.can('employees', 'INSERT')}">
                 <div class="card-header">
-                    <h2>Add New Employee (Yeni Çalışan Ekle)</h2>
-                    <span class="badge badge-success">INSERT ON calisanlar</span>
+                    <h2>Add New Employee</h2>
+                    <span class="badge badge-success">INSERT ON employees</span>
                 </div>
                 <form th:action="@{/employees/create}" method="post" class="form-grid">
                     <div class="form-group">
-                        <label for="isim">İsim (First Name) *</label>
-                        <input type="text" id="isim" name="isim" required placeholder="Örn: Deniz">
+                        <label for="firstName">First Name *</label>
+                        <input type="text" id="firstName" name="firstName" required placeholder="e.g. Emma">
                     </div>
                     <div class="form-group">
-                        <label for="soyisim">Soyisim (Last Name) *</label>
-                        <input type="text" id="soyisim" name="soyisim" required placeholder="Örn: Karaca">
+                        <label for="lastName">Last Name *</label>
+                        <input type="text" id="lastName" name="lastName" required placeholder="e.g. Parker">
                     </div>
                     <div class="form-group">
-                        <label for="gorev">Görev (Job Title) *</label>
-                        <input type="text" id="gorev" name="gorev" required placeholder="Örn: Kasiyer, Reyon Şefi, Depo Görevlisi">
+                        <label for="jobTitle">Job Title *</label>
+                        <select id="jobTitle" name="jobTitle" required>
+                            <option value="" disabled selected>Select a job title...</option>
+                            <option th:each="jt : ${allowedJobTitles}"
+                                    th:value="${jt}"
+                                    th:text="${jt}"></option>
+                        </select>
                     </div>
                     <div class="form-group">
-                        <label for="yas">Yaş (Age) *</label>
-                        <input type="number" id="yas" name="yas" min="18" max="100" required placeholder="28">
+                        <label for="age">Age *</label>
+                        <input type="number" id="age" name="age" min="18" max="100" required placeholder="28">
                     </div>
                     <div class="form-group">
-                        <label for="maas">Maaş (Salary - TL) *</label>
-                        <input type="number" id="maas" name="maas" min="0" step="0.01" required placeholder="32500.00">
+                        <label for="salary">Salary *</label>
+                        <input type="number" id="salary" name="salary" min="0" step="0.01" required placeholder="3250.00">
                     </div>
                     <div class="form-group" style="justify-content:flex-end;">
-                        <button type="submit" class="btn btn-primary">+ Çalışan Ekle</button>
+                        <button type="submit" class="btn btn-primary">+ Add Employee</button>
                     </div>
                 </form>
             </div>
 
             <div class="card">
                 <div class="card-header">
-                    <h2>Çalışanlar Listesi <span class="badge badge-neutral" th:text="${#lists.size(employees)} + ' kayıt'">0 kayıt</span></h2>
+                    <h2>Employee List <span class="badge badge-neutral" th:text="${#lists.size(employees)} + ' records'">0 records</span></h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <span class="badge badge-staff">SELECT</span>
-                        <span class="badge badge-success" th:if="${@perm.can('calisanlar', 'INSERT')}">INSERT</span>
-                        <span class="badge badge-warning" th:if="${@perm.can('calisanlar', 'UPDATE')}">UPDATE</span>
-                        <span class="badge badge-danger" th:if="${@perm.can('calisanlar', 'DELETE')}">DELETE</span>
+                        <span class="badge badge-success" th:if="${@perm.can('employees', 'INSERT')}">INSERT</span>
+                        <span class="badge badge-warning" th:if="${@perm.can('employees', 'UPDATE')}">UPDATE</span>
+                        <span class="badge badge-danger" th:if="${@perm.can('employees', 'DELETE')}">DELETE</span>
                     </div>
                 </div>
 
                 <form th:action="@{/employees}" method="get" class="filter-bar">
                     <div class="form-group">
-                        <label for="keyword">Search (İsim, Soyisim, Görev)</label>
-                        <input type="text" id="keyword" name="keyword" th:value="${keyword}" placeholder="Örn: Ahmet veya Kasiyer">
+                        <label for="keyword">Search (First Name, Last Name, Job Title)</label>
+                        <input type="text" id="keyword" name="keyword" th:value="${keyword}" placeholder="e.g. James or Cashier">
                     </div>
                     <div class="form-group">
-                        <label for="gorevFilter">Görev (Role)</label>
-                        <select id="gorevFilter" name="gorev">
-                            <option value="">Tüm Görevler</option>
-                            <option th:each="g : ${gorevler}"
-                                    th:value="${g}"
-                                    th:text="${g}"
-                                    th:selected="${selectedGorev == g}"></option>
+                        <label for="jobTitleFilter">Job Title</label>
+                        <select id="jobTitleFilter" name="jobTitle">
+                            <option value="">All Job Titles</option>
+                            <option th:each="jt : ${jobTitles}"
+                                    th:value="${jt}"
+                                    th:text="${jt}"
+                                    th:selected="${selectedJobTitle == jt}"></option>
                         </select>
                     </div>
                     <button type="submit" class="btn btn-secondary">Filter</button>
@@ -99,52 +104,57 @@
                     <table>
                         <thead>
                         <tr>
-                            <th>Çalışan ID (<code>calisan_id</code>)</th>
-                            <th>İsim</th>
-                            <th>Soyisim</th>
-                            <th>Görev</th>
-                            <th>Yaş</th>
-                            <th>Maaş (TL)</th>
-                            <th th:if="${@perm.can('calisanlar', 'UPDATE') or @perm.can('calisanlar', 'DELETE')}">Actions</th>
+                            <th>Employee ID (<code>employee_id</code>)</th>
+                            <th>First Name</th>
+                            <th>Last Name</th>
+                            <th>Job Title</th>
+                            <th>Age</th>
+                            <th>Salary</th>
+                            <th th:if="${@perm.can('employees', 'UPDATE') or @perm.can('employees', 'DELETE')}">Actions</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr th:each="e : ${employees}">
-                            <td><strong th:text="${e.calisanId}">1</strong></td>
+                            <td><strong th:text="${e.employeeId}">1</strong></td>
 
                             <!-- Editable inline row if user has UPDATE privilege -->
-                            <th:block th:if="${@perm.can('calisanlar', 'UPDATE')}">
+                            <th:block th:if="${@perm.can('employees', 'UPDATE')}">
                                 <td colspan="5">
-                                    <form th:action="@{/employees/{id}/update(id=${e.calisanId})}" method="post"
+                                    <form th:action="@{/employees/{id}/update(id=${e.employeeId})}" method="post"
                                           style="display:grid; grid-template-columns: 1fr 1fr 1.4fr 80px 130px auto; gap:8px; align-items:center;">
-                                        <input type="text" name="isim" th:value="${e.isim}" required>
-                                        <input type="text" name="soyisim" th:value="${e.soyisim}" required>
-                                        <input type="text" name="gorev" th:value="${e.gorev}" required>
-                                        <input type="number" name="yas" min="18" max="100" th:value="${e.yas}" required>
-                                        <input type="number" name="maas" min="0" step="0.01" th:value="${e.maas}" required>
+                                        <input type="text" name="firstName" th:value="${e.firstName}" required>
+                                        <input type="text" name="lastName" th:value="${e.lastName}" required>
+                                        <select name="jobTitle" required>
+                                            <option th:each="jt : ${allowedJobTitles}"
+                                                    th:value="${jt}"
+                                                    th:text="${jt}"
+                                                    th:selected="${e.jobTitle == jt}"></option>
+                                        </select>
+                                        <input type="number" name="age" min="18" max="100" th:value="${e.age}" required>
+                                        <input type="number" name="salary" min="0" step="0.01" th:value="${e.salary}" required>
                                         <button type="submit" class="btn btn-secondary btn-sm">Update</button>
                                     </form>
                                 </td>
                             </th:block>
 
                             <!-- Read-only columns if user does NOT have UPDATE privilege -->
-                            <th:block th:unless="${@perm.can('calisanlar', 'UPDATE')}">
-                                <td th:text="${e.isim}">Ahmet</td>
-                                <td th:text="${e.soyisim}">Yılmaz</td>
-                                <td><span class="badge badge-neutral" th:text="${e.gorev}">Görev</span></td>
-                                <td th:text="${e.yas}">30</td>
-                                <td th:text="${#numbers.formatDecimal(e.maas, 1, 'COMMA', 2, 'POINT')} + ' TL'">35,000.00 TL</td>
+                            <th:block th:unless="${@perm.can('employees', 'UPDATE')}">
+                                <td th:text="${e.firstName}">James</td>
+                                <td th:text="${e.lastName}">Miller</td>
+                                <td><span class="badge badge-neutral" th:text="${e.jobTitle}">Store Manager</span></td>
+                                <td th:text="${e.age}">30</td>
+                                <td th:text="${currencySymbol} + ${#numbers.formatDecimal(e.salary, 1, 'COMMA', 2, 'POINT')}">$3,500.00</td>
                             </th:block>
 
-                            <td th:if="${@perm.can('calisanlar', 'UPDATE') or @perm.can('calisanlar', 'DELETE')}" style="white-space:nowrap;">
-                                <form th:if="${@perm.can('calisanlar', 'DELETE')}"
-                                      th:action="@{/employees/{id}/delete(id=${e.calisanId})}"
+                            <td th:if="${@perm.can('employees', 'UPDATE') or @perm.can('employees', 'DELETE')}" style="white-space:nowrap;">
+                                <form th:if="${@perm.can('employees', 'DELETE')}"
+                                      th:action="@{/employees/{id}/delete(id=${e.employeeId})}"
                                       method="post"
                                       class="inline-form"
-                                      onsubmit="return confirm('Delete this employee record from calisanlar?');">
+                                      onsubmit="return confirm('Delete this employee record from employees?');">
                                     <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                 </form>
-                                <span th:unless="${@perm.can('calisanlar', 'DELETE')}"
+                                <span th:unless="${@perm.can('employees', 'DELETE')}"
                                       style="font-size:0.78rem; color:var(--text-muted);">No DELETE priv</span>
                             </td>
                         </tr>

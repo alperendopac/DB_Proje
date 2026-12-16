@@ -311,7 +311,7 @@ public class AdminController {
         try {
             List<String> executedSql = accessControlService.resetBuiltInDefaults(currentUser.getUsername());
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Restored default role privileges for CALISAN, REYON_SEFI, MUDUR, and ADMIN.");
+                    "Restored default role privileges for EMPLOYEE, SECTION_LEAD, MANAGER, and ADMIN.");
             redirectAttributes.addFlashAttribute("executedSqlList", executedSql);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Reset failed: " + e.getMessage());

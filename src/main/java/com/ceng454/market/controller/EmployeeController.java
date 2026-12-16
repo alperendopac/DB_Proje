@@ -20,15 +20,16 @@ public class EmployeeController {
     }
 
     @GetMapping
-    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'calisanlar', 'SELECT')")
+    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'employees', 'SELECT')")
     public String listEmployees(@RequestParam(required = false) String keyword,
-                                @RequestParam(required = false) String gorev,
+                                @RequestParam(required = false) String jobTitle,
                                 Model model) {
         model.addAttribute("activePage", "employees");
-        model.addAttribute("employees", employeeService.searchEmployees(keyword, gorev));
-        model.addAttribute("gorevler", employeeService.getDistinctGorevler());
+        model.addAttribute("employees", employeeService.searchEmployees(keyword, jobTitle));
+        model.addAttribute("jobTitles", employeeService.getDistinctJobTitles());
+        model.addAttribute("allowedJobTitles", EmployeeService.ALLOWED_JOB_TITLES);
         model.addAttribute("keyword", keyword != null ? keyword : "");
-        model.addAttribute("selectedGorev", gorev != null ? gorev : "");
+        model.addAttribute("selectedJobTitle", jobTitle != null ? jobTitle : "");
         model.addAttribute("totalEmployees", employeeService.countAll());
         model.addAttribute("totalSalary", employeeService.getTotalSalary());
         model.addAttribute("averageSalary", employeeService.getAverageSalary());
@@ -37,17 +38,17 @@ public class EmployeeController {
     }
 
     @PostMapping("/create")
-    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'calisanlar', 'INSERT')")
-    public String createEmployee(@RequestParam String isim,
-                                 @RequestParam String soyisim,
-                                 @RequestParam String gorev,
-                                 @RequestParam int yas,
-                                 @RequestParam BigDecimal maas,
+    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'employees', 'INSERT')")
+    public String createEmployee(@RequestParam String firstName,
+                                 @RequestParam String lastName,
+                                 @RequestParam String jobTitle,
+                                 @RequestParam int age,
+                                 @RequestParam BigDecimal salary,
                                  RedirectAttributes redirectAttributes) {
         try {
-            int id = employeeService.createEmployee(isim, soyisim, gorev, yas, maas);
+            int id = employeeService.createEmployee(firstName, lastName, jobTitle, age, salary);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Employee #" + id + " (" + isim.trim() + " " + soyisim.trim() + ") added to calisanlar table.");
+                    "Employee #" + id + " (" + firstName.trim() + " " + lastName.trim() + ") added to employees table.");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Could not add employee: " + e.getMessage());
         }
@@ -55,16 +56,16 @@ public class EmployeeController {
     }
 
     @PostMapping("/{id}/update")
-    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'calisanlar', 'UPDATE')")
+    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'employees', 'UPDATE')")
     public String updateEmployee(@PathVariable int id,
-                                 @RequestParam String isim,
-                                 @RequestParam String soyisim,
-                                 @RequestParam String gorev,
-                                 @RequestParam int yas,
-                                 @RequestParam BigDecimal maas,
+                                 @RequestParam String firstName,
+                                 @RequestParam String lastName,
+                                 @RequestParam String jobTitle,
+                                 @RequestParam int age,
+                                 @RequestParam BigDecimal salary,
                                  RedirectAttributes redirectAttributes) {
         try {
-            employeeService.updateEmployee(id, isim, soyisim, gorev, yas, maas);
+            employeeService.updateEmployee(id, firstName, lastName, jobTitle, age, salary);
             redirectAttributes.addFlashAttribute("successMessage", "Employee #" + id + " updated.");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Could not update employee: " + e.getMessage());
@@ -73,7 +74,7 @@ public class EmployeeController {
     }
 
     @PostMapping("/{id}/delete")
-    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'calisanlar', 'DELETE')")
+    @PreAuthorize("@perm.hasTablePrivilege(authentication, 'employees', 'DELETE')")
     public String deleteEmployee(@PathVariable int id, RedirectAttributes redirectAttributes) {
         try {
             employeeService.deleteEmployee(id);

@@ -88,25 +88,25 @@ class MvcTemplateRenderingTest {
         p.setCategoryId(1);
         p.setCategoryName("Dairy");
         p.setSupplierId(1);
-        p.setSupplierName("Anatolia");
+        p.setSupplierName("Fresh Valley");
         p.setUnitPrice(new BigDecimal("2.50"));
         p.setStockQuantity(5);
         p.setMinStockLevel(10);
         p.setActive(true);
 
         Employee emp = new Employee();
-        emp.setCalisanId(1);
-        emp.setIsim("Ahmet");
-        emp.setSoyisim("Yılmaz");
-        emp.setGorev("Mağaza Müdürü");
-        emp.setYas(42);
-        emp.setMaas(new BigDecimal("68500.00"));
+        emp.setEmployeeId(1);
+        emp.setFirstName("James");
+        emp.setLastName("Miller");
+        emp.setJobTitle("Store Manager");
+        emp.setAge(42);
+        emp.setSalary(new BigDecimal("6850.00"));
 
-        RoleInfo reyonRole = new RoleInfo();
-        reyonRole.setRoleCode("REYON_SEFI");
-        reyonRole.setDisplayName("Reyon Şefi");
-        reyonRole.setPgRoleName("role_reyon_sefi");
-        reyonRole.setSystem(true);
+        RoleInfo leadRole = new RoleInfo();
+        leadRole.setRoleCode("SECTION_LEAD");
+        leadRole.setDisplayName("Section Lead");
+        leadRole.setPgRoleName("role_section_lead");
+        leadRole.setSystem(true);
 
         when(productRepository.findLowStockProducts()).thenReturn(List.of(p));
         when(saleRepository.findRecentSales(5)).thenReturn(List.of());
@@ -123,29 +123,29 @@ class MvcTemplateRenderingTest {
         when(inventoryService.getRecentStockMovements(50)).thenReturn(List.of());
         when(salesService.getRecentSales(30)).thenReturn(List.of());
         when(employeeService.searchEmployees(null, null)).thenReturn(List.of(emp));
-        when(employeeService.getDistinctGorevler()).thenReturn(List.of("Mağaza Müdürü"));
+        when(employeeService.getDistinctJobTitles()).thenReturn(List.of("Store Manager"));
         when(employeeService.countAll()).thenReturn(1);
-        when(employeeService.getTotalSalary()).thenReturn(new BigDecimal("68500.00"));
-        when(employeeService.getAverageSalary()).thenReturn(new BigDecimal("68500.00"));
+        when(employeeService.getTotalSalary()).thenReturn(new BigDecimal("6850.00"));
+        when(employeeService.getAverageSalary()).thenReturn(new BigDecimal("6850.00"));
         when(employeeService.getAverageAge()).thenReturn(new BigDecimal("42.0"));
         when(adminService.getAllUsers()).thenReturn(List.of(adminPrincipal.getUser()));
         when(adminService.getUserById(1)).thenReturn(Optional.of(adminPrincipal.getUser()));
-        when(accessControlService.getAllRoles()).thenReturn(List.of(reyonRole));
+        when(accessControlService.getAllRoles()).thenReturn(List.of(leadRole));
         DatabaseTableInfo productsTbl = new DatabaseTableInfo(
                 "products", "product_id, sku, name, stock_quantity", 1, "/products", false);
-        DatabaseTableInfo calisanlarTbl = new DatabaseTableInfo(
-                "calisanlar", "calisan_id, isim, soyisim, gorev, yas, maas", 1, "/employees", false);
-        when(accessControlService.getAllLiveDatabaseTables()).thenReturn(List.of(calisanlarTbl, productsTbl));
-        when(accessControlService.getManageableDatabaseTables()).thenReturn(List.of(calisanlarTbl, productsTbl));
+        DatabaseTableInfo employeesTbl = new DatabaseTableInfo(
+                "employees", "employee_id, first_name, last_name, job_title, age, salary", 1, "/employees", false);
+        when(accessControlService.getAllLiveDatabaseTables()).thenReturn(List.of(employeesTbl, productsTbl));
+        when(accessControlService.getManageableDatabaseTables()).thenReturn(List.of(employeesTbl, productsTbl));
         when(accessControlService.getPrivilegeMatrixView()).thenReturn(new PrivilegeMatrixView(
-                Map.of("REYON_SEFI", Map.of("products", Set.of("SELECT", "INSERT"))),
-                Map.of("REYON_SEFI", Set.of("CREATE_SESSION", "VIEW_DASHBOARD", "VIEW_REPORTS"))
+                Map.of("SECTION_LEAD", Map.of("products", Set.of("SELECT", "INSERT"))),
+                Map.of("SECTION_LEAD", Set.of("CREATE_SESSION", "VIEW_DASHBOARD", "VIEW_REPORTS"))
         ));
-        when(accessControlRepository.findLiveManageableTableNames()).thenReturn(List.of("calisanlar", "products"));
+        when(accessControlRepository.findLiveManageableTableNames()).thenReturn(List.of("employees", "products"));
         when(accessControlService.getPgDataDictionaryGrants()).thenReturn(List.of(
-                new RoleTableGrant("role_reyon_sefi", "public", "products", "SELECT", "NO")
+                new RoleTableGrant("role_section_lead", "public", "products", "SELECT", "NO")
         ));
-        when(accessControlService.getPgRoleNames()).thenReturn(List.of("role_reyon_sefi"));
+        when(accessControlService.getPgRoleNames()).thenReturn(List.of("role_section_lead"));
         when(adminService.getAllSettings()).thenReturn(List.of());
         when(adminService.getDatabaseTableStats()).thenReturn(List.of(new TableStat("users", 4)));
         when(adminService.getPostgreSqlVersion()).thenReturn("PostgreSQL 19");

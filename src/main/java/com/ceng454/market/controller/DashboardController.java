@@ -57,7 +57,7 @@ public class DashboardController {
         } else {
             model.addAttribute("recentSales", java.util.List.of());
         }
-        if (permissionService.can("calisanlar", "SELECT")) {
+        if (permissionService.can("employees", "SELECT")) {
             model.addAttribute("totalEmployees", employeeRepository.countAll());
         } else {
             model.addAttribute("totalEmployees", 0);

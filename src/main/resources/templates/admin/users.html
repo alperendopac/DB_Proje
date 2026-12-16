@@ -20,11 +20,11 @@
                     </div>
                     <div class="form-group">
                         <label for="fullName">Full Name *</label>
-                        <input type="text" id="fullName" name="fullName" required placeholder="e.g. Ali Yilmaz">
+                        <input type="text" id="fullName" name="fullName" required placeholder="e.g. John Smith">
                     </div>
                     <div class="form-group">
                         <label for="email">Email *</label>
-                        <input type="email" id="email" name="email" required placeholder="ali@market.local">
+                        <input type="email" id="email" name="email" required placeholder="john@market.local">
                     </div>
                     <div class="form-group">
                         <label for="password">Initial Password (min 6 chars) *</label>
@@ -36,7 +36,7 @@
                             <option th:each="r : ${roles}"
                                     th:value="${r.roleCode}"
                                     th:text="${r.displayName + ' (' + r.roleCode + ')'}"
-                                    th:selected="${r.roleCode == 'CALISAN'}"></option>
+                                    th:selected="${r.roleCode == 'EMPLOYEE'}"></option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -78,7 +78,7 @@
                             <td th:text="${u.email}">admin@market.local</td>
                             <td>
                                 <span class="badge"
-                                      th:classappend="${u.role == 'ADMIN'} ? 'badge-admin' : (${u.role == 'MUDUR'} ? 'badge-mudur' : (${u.role == 'REYON_SEFI'} ? 'badge-reyon' : 'badge-staff'))"
+                                      th:classappend="${u.role == 'ADMIN'} ? 'badge-admin' : (${u.role == 'MANAGER'} ? 'badge-manager' : (${u.role == 'SECTION_LEAD'} ? 'badge-section-lead' : 'badge-staff'))"
                                       th:text="${u.role}">ADMIN</span>
                             </td>
                             <td>

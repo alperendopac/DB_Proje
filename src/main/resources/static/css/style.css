@@ -291,8 +291,8 @@ tr:hover td {
 }
 
 .badge-admin { background: #ede9fe; color: #5b21b6; }
-.badge-mudur { background: #fef3c7; color: #92400e; }
-.badge-reyon { background: #d1fae5; color: #065f46; }
+.badge-manager { background: #fef3c7; color: #92400e; }
+.badge-section-lead { background: #d1fae5; color: #065f46; }
 .badge-staff { background: #e0f2fe; color: #075985; }
 .badge-success { background: var(--success-bg); color: var(--success); }
 .badge-danger { background: var(--danger-bg); color: var(--danger); }

@@ -47,10 +47,10 @@
             <span>Reports</span>
         </a>
 
-        <div th:if="${@perm.can('calisanlar', 'SELECT')}">
+        <div th:if="${@perm.can('employees', 'SELECT')}">
             <div class="nav-section">Human Resources</div>
             <a th:href="@{/employees}" class="nav-link" th:classappend="${activePage == 'employees'} ? 'active'">
-                <span>Employees (Çalışanlar)</span>
+                <span>Employees</span>
             </a>
         </div>
 
@@ -75,7 +75,7 @@
         <div class="user-pill" style="margin-bottom: 0;">
             <strong th:text="${currentUsername}">user</strong>
             <span class="badge"
-                  th:classappend="${currentUserRole == 'ADMIN'} ? 'badge-admin' : (${currentUserRole == 'MUDUR'} ? 'badge-mudur' : (${currentUserRole == 'REYON_SEFI'} ? 'badge-reyon' : 'badge-staff'))"
+                  th:classappend="${currentUserRole == 'ADMIN'} ? 'badge-admin' : (${currentUserRole == 'MANAGER'} ? 'badge-manager' : (${currentUserRole == 'SECTION_LEAD'} ? 'badge-section-lead' : 'badge-staff'))"
                   th:text="${currentRoleDisplayName != '' ? currentRoleDisplayName : currentUserRole}">ROLE</span>
         </div>
     </div>

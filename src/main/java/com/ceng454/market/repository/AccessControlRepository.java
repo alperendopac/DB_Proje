@@ -50,7 +50,7 @@ public class AccessControlRepository {
     );
 
     private static final Map<String, String> TABLE_APP_ROUTES = Map.of(
-            "calisanlar", "/employees",
+            "employees", "/employees",
             "products", "/products",
             "stock_movements", "/stock",
             "categories", "/categories",
@@ -179,9 +179,9 @@ public class AccessControlRepository {
                 "GROUP BY r.role_code, r.display_name, r.pg_role_name, r.description, r.is_system, r.created_at " +
                 "ORDER BY CASE r.role_code " +
                 "           WHEN 'ADMIN' THEN 1 " +
-                "           WHEN 'MUDUR' THEN 2 " +
-                "           WHEN 'REYON_SEFI' THEN 3 " +
-                "           WHEN 'CALISAN' THEN 4 " +
+                "           WHEN 'MANAGER' THEN 2 " +
+                "           WHEN 'SECTION_LEAD' THEN 3 " +
+                "           WHEN 'EMPLOYEE' THEN 4 " +
                 "           ELSE 5 " +
                 "         END, r.role_code ASC";
         return jdbcTemplate.query(sql, ROLE_ROW_MAPPER);

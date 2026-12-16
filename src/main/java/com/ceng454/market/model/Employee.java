@@ -4,60 +4,60 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class Employee {
-    private Integer calisanId;
-    private String isim;
-    private String soyisim;
-    private String gorev;
-    private Integer yas;
-    private BigDecimal maas;
+    private Integer employeeId;
+    private String firstName;
+    private String lastName;
+    private String jobTitle;
+    private Integer age;
+    private BigDecimal salary;
     private LocalDateTime createdAt;
 
-    public Integer getCalisanId() {
-        return calisanId;
+    public Integer getEmployeeId() {
+        return employeeId;
     }
 
-    public void setCalisanId(Integer calisanId) {
-        this.calisanId = calisanId;
+    public void setEmployeeId(Integer employeeId) {
+        this.employeeId = employeeId;
     }
 
-    public String getIsim() {
-        return isim;
+    public String getFirstName() {
+        return firstName;
     }
 
-    public void setIsim(String isim) {
-        this.isim = isim;
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
     }
 
-    public String getSoyisim() {
-        return soyisim;
+    public String getLastName() {
+        return lastName;
     }
 
-    public void setSoyisim(String soyisim) {
-        this.soyisim = soyisim;
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
     }
 
-    public String getGorev() {
-        return gorev;
+    public String getJobTitle() {
+        return jobTitle;
     }
 
-    public void setGorev(String gorev) {
-        this.gorev = gorev;
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
     }
 
-    public Integer getYas() {
-        return yas;
+    public Integer getAge() {
+        return age;
     }
 
-    public void setYas(Integer yas) {
-        this.yas = yas;
+    public void setAge(Integer age) {
+        this.age = age;
     }
 
-    public BigDecimal getMaas() {
-        return maas;
+    public BigDecimal getSalary() {
+        return salary;
     }
 
-    public void setMaas(BigDecimal maas) {
-        this.maas = maas;
+    public void setSalary(BigDecimal salary) {
+        this.salary = salary;
     }
 
     public LocalDateTime getCreatedAt() {

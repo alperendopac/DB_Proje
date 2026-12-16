@@ -77,7 +77,7 @@ class SecurityRbacTest {
         when(adminService.getSetting("default_low_stock_threshold", "10")).thenReturn("10");
         when(productRepository.countLowStock()).thenReturn(0);
         when(accessControlRepository.findRoleByCode(anyString())).thenReturn(Optional.empty());
-        when(accessControlRepository.findLiveManageableTableNames()).thenReturn(List.of("calisanlar", "products"));
+        when(accessControlRepository.findLiveManageableTableNames()).thenReturn(List.of("employees", "products"));
         when(accessControlRepository.findTablePrivilegesByRole(anyString())).thenReturn(Map.of());
         when(accessControlRepository.findSystemPrivilegesByRole(anyString())).thenReturn(Set.of());
     }
@@ -90,11 +90,11 @@ class SecurityRbacTest {
     }
 
     @Test
-    void calisanCanOnlyReadProductStocksAndCannotWriteOrViewEmployees() throws Exception {
-        CustomUserDetails calisan = buildPrincipal(4, "calisan", "CALISAN");
+    void employeeCanOnlyReadProductStocksAndCannotWriteOrViewEmployees() throws Exception {
+        CustomUserDetails employee = buildPrincipal(4, "employee", "EMPLOYEE");
 
-        when(accessControlRepository.hasTablePrivilege("CALISAN", "products", "SELECT")).thenReturn(true);
-        when(accessControlRepository.hasTablePrivilege("CALISAN", "stock_movements", "SELECT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("EMPLOYEE", "products", "SELECT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("EMPLOYEE", "stock_movements", "SELECT")).thenReturn(true);
         when(inventoryService.countProducts(null, null, false)).thenReturn(0);
         when(inventoryService.searchProductsPaged(null, null, false, 0, 50)).thenReturn(List.of());
         when(inventoryService.getAllCategories()).thenReturn(List.of());
@@ -102,90 +102,90 @@ class SecurityRbacTest {
         when(inventoryService.getRecentStockMovements(50)).thenReturn(List.of());
 
         // Allowed: check stocks
-        mockMvc.perform(get("/products").with(user(calisan)))
+        mockMvc.perform(get("/products").with(user(employee)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("products/list"));
-        mockMvc.perform(get("/stock").with(user(calisan)))
+        mockMvc.perform(get("/stock").with(user(employee)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("stock/index"));
 
         // Forbidden: add/delete products, record stock, view employees, admin routes
-        mockMvc.perform(get("/products/new").with(user(calisan)))
+        mockMvc.perform(get("/products/new").with(user(employee)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/products/1/delete").with(user(calisan)).with(csrf()))
+        mockMvc.perform(post("/products/1/delete").with(user(employee)).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/stock/record").with(user(calisan)).with(csrf())
+        mockMvc.perform(post("/stock/record").with(user(employee)).with(csrf())
                         .param("productId", "1").param("movementType", "IN").param("quantity", "5"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/employees").with(user(calisan)))
+        mockMvc.perform(get("/employees").with(user(employee)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/admin/privileges").with(user(calisan)))
+        mockMvc.perform(get("/admin/privileges").with(user(employee)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void reyonSefiCanAddAndRemoveProductsAndGainsEmployeeReadOnlyWhenGrantedByAdmin() throws Exception {
-        CustomUserDetails reyon = buildPrincipal(3, "reyon", "REYON_SEFI");
+    void sectionLeadCanAddAndRemoveProductsAndGainsEmployeeReadOnlyWhenGrantedByAdmin() throws Exception {
+        CustomUserDetails lead = buildPrincipal(3, "lead", "SECTION_LEAD");
 
-        when(accessControlRepository.hasTablePrivilege("REYON_SEFI", "products", "SELECT")).thenReturn(true);
-        when(accessControlRepository.hasTablePrivilege("REYON_SEFI", "products", "INSERT")).thenReturn(true);
-        when(accessControlRepository.hasTablePrivilege("REYON_SEFI", "products", "DELETE")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "products", "SELECT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "products", "INSERT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "products", "DELETE")).thenReturn(true);
         when(inventoryService.getAllCategories()).thenReturn(List.of());
         when(inventoryService.searchSuppliersPaged(null, 0, 100)).thenReturn(List.of());
 
         // Allowed: add & delete products
-        mockMvc.perform(get("/products/new").with(user(reyon)))
+        mockMvc.perform(get("/products/new").with(user(lead)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("products/form"));
-        mockMvc.perform(post("/products/1/delete").with(user(reyon)).with(csrf()))
+        mockMvc.perform(post("/products/1/delete").with(user(lead)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
 
         // Initially forbidden: employees table
-        when(accessControlRepository.hasTablePrivilege("REYON_SEFI", "calisanlar", "SELECT")).thenReturn(false);
-        mockMvc.perform(get("/employees").with(user(reyon)))
+        when(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "employees", "SELECT")).thenReturn(false);
+        mockMvc.perform(get("/employees").with(user(lead)))
                 .andExpect(status().isForbidden());
 
-        // Admin dynamically grants SELECT on calisanlar to REYON_SEFI
-        when(accessControlRepository.hasTablePrivilege("REYON_SEFI", "calisanlar", "SELECT")).thenReturn(true);
-        when(accessControlRepository.hasTablePrivilege("REYON_SEFI", "calisanlar", "INSERT")).thenReturn(false);
+        // Admin dynamically grants SELECT on employees to SECTION_LEAD
+        when(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "employees", "SELECT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("SECTION_LEAD", "employees", "INSERT")).thenReturn(false);
         when(employeeService.searchEmployees(null, null)).thenReturn(List.of());
-        when(employeeService.getDistinctGorevler()).thenReturn(List.of());
+        when(employeeService.getDistinctJobTitles()).thenReturn(List.of());
         when(employeeService.countAll()).thenReturn(0);
         when(employeeService.getTotalSalary()).thenReturn(BigDecimal.ZERO);
         when(employeeService.getAverageSalary()).thenReturn(BigDecimal.ZERO);
         when(employeeService.getAverageAge()).thenReturn(BigDecimal.ZERO);
 
         // Immediately allowed to READ employees, still forbidden to INSERT employees
-        mockMvc.perform(get("/employees").with(user(reyon)))
+        mockMvc.perform(get("/employees").with(user(lead)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("employees/list"));
-        mockMvc.perform(post("/employees/create").with(user(reyon)).with(csrf())
-                        .param("isim", "Ali").param("soyisim", "Veli").param("gorev", "Kasiyer")
-                        .param("yas", "25").param("maas", "30000"))
+        mockMvc.perform(post("/employees/create").with(user(lead)).with(csrf())
+                        .param("firstName", "John").param("lastName", "Smith").param("jobTitle", "Cashier")
+                        .param("age", "25").param("salary", "3000"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void mudurCanReadAndInsertEmployeesButCannotAccessAdminPages() throws Exception {
-        CustomUserDetails mudur = buildPrincipal(2, "mudur", "MUDUR");
+    void managerCanReadAndInsertEmployeesButCannotAccessAdminPages() throws Exception {
+        CustomUserDetails manager = buildPrincipal(2, "manager", "MANAGER");
 
-        when(accessControlRepository.hasTablePrivilege("MUDUR", "calisanlar", "SELECT")).thenReturn(true);
-        when(accessControlRepository.hasTablePrivilege("MUDUR", "calisanlar", "INSERT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("MANAGER", "employees", "SELECT")).thenReturn(true);
+        when(accessControlRepository.hasTablePrivilege("MANAGER", "employees", "INSERT")).thenReturn(true);
         when(employeeService.searchEmployees(null, null)).thenReturn(List.of());
-        when(employeeService.getDistinctGorevler()).thenReturn(List.of());
+        when(employeeService.getDistinctJobTitles()).thenReturn(List.of());
         when(employeeService.countAll()).thenReturn(0);
         when(employeeService.getTotalSalary()).thenReturn(BigDecimal.ZERO);
         when(employeeService.getAverageSalary()).thenReturn(BigDecimal.ZERO);
         when(employeeService.getAverageAge()).thenReturn(BigDecimal.ZERO);
 
-        mockMvc.perform(get("/employees").with(user(mudur)))
+        mockMvc.perform(get("/employees").with(user(manager)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("employees/list"));
-        mockMvc.perform(post("/employees/create").with(user(mudur)).with(csrf())
-                        .param("isim", "Deniz").param("soyisim", "Ak").param("gorev", "Kasiyer")
-                        .param("yas", "26").param("maas", "31000"))
+        mockMvc.perform(post("/employees/create").with(user(manager)).with(csrf())
+                        .param("firstName", "Emma").param("lastName", "Parker").param("jobTitle", "Cashier")
+                        .param("age", "26").param("salary", "3100"))
                 .andExpect(status().is3xxRedirection());
-        mockMvc.perform(get("/admin/privileges").with(user(mudur)))
+        mockMvc.perform(get("/admin/privileges").with(user(manager)))
                 .andExpect(status().isForbidden());
     }
 
@@ -201,7 +201,7 @@ class SecurityRbacTest {
         when(adminService.getAllUsers()).thenReturn(List.of(admin.getUser()));
         when(accessControlService.getAllRoles()).thenReturn(List.of(adminRole));
         DatabaseTableInfo empTable = new DatabaseTableInfo(
-                "calisanlar", "calisan_id, isim, soyisim, gorev, yas, maas, created_at", 10, "/employees", false);
+                "employees", "employee_id, first_name, last_name, job_title, age, salary, created_at", 10, "/employees", false);
         when(accessControlService.getAllLiveDatabaseTables()).thenReturn(List.of(empTable));
         when(accessControlService.getManageableDatabaseTables()).thenReturn(List.of(empTable));
         when(accessControlService.getPrivilegeMatrixView()).thenReturn(new PrivilegeMatrixView(Map.of(), Map.of()));

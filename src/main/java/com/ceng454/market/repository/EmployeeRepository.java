@@ -22,57 +22,57 @@ public class EmployeeRepository {
 
     private static final RowMapper<Employee> EMPLOYEE_ROW_MAPPER = (rs, rowNum) -> {
         Employee e = new Employee();
-        e.setCalisanId(rs.getInt("calisan_id"));
-        e.setIsim(rs.getString("isim"));
-        e.setSoyisim(rs.getString("soyisim"));
-        e.setGorev(rs.getString("gorev"));
-        e.setYas(rs.getInt("yas"));
-        e.setMaas(rs.getBigDecimal("maas"));
+        e.setEmployeeId(rs.getInt("employee_id"));
+        e.setFirstName(rs.getString("first_name"));
+        e.setLastName(rs.getString("last_name"));
+        e.setJobTitle(rs.getString("job_title"));
+        e.setAge(rs.getInt("age"));
+        e.setSalary(rs.getBigDecimal("salary"));
         Timestamp createdAt = rs.getTimestamp("created_at");
         e.setCreatedAt(createdAt != null ? createdAt.toLocalDateTime() : null);
         return e;
     };
 
-    public List<Employee> search(String keyword, String gorev) {
+    public List<Employee> search(String keyword, String jobTitle) {
         StringBuilder sql = new StringBuilder(
-                "SELECT calisan_id, isim, soyisim, gorev, yas, maas, created_at FROM calisanlar WHERE 1=1 "
+                "SELECT employee_id, first_name, last_name, job_title, age, salary, created_at FROM employees WHERE 1=1 "
         );
         List<Object> params = new ArrayList<>();
 
         if (keyword != null && !keyword.isBlank()) {
-            sql.append("AND (LOWER(isim) LIKE LOWER(?) OR LOWER(soyisim) LIKE LOWER(?) OR LOWER(gorev) LIKE LOWER(?)) ");
+            sql.append("AND (LOWER(first_name) LIKE LOWER(?) OR LOWER(last_name) LIKE LOWER(?) OR LOWER(job_title) LIKE LOWER(?)) ");
             String pattern = "%" + keyword.trim() + "%";
             params.add(pattern);
             params.add(pattern);
             params.add(pattern);
         }
-        if (gorev != null && !gorev.isBlank()) {
-            sql.append("AND gorev = ? ");
-            params.add(gorev.trim());
+        if (jobTitle != null && !jobTitle.isBlank()) {
+            sql.append("AND job_title = ? ");
+            params.add(jobTitle.trim());
         }
-        sql.append("ORDER BY calisan_id ASC");
+        sql.append("ORDER BY employee_id ASC");
         return jdbcTemplate.query(sql.toString(), EMPLOYEE_ROW_MAPPER, params.toArray());
     }
 
-    public List<String> findDistinctGorevler() {
-        String sql = "SELECT DISTINCT gorev FROM calisanlar ORDER BY gorev ASC";
+    public List<String> findDistinctJobTitles() {
+        String sql = "SELECT DISTINCT job_title FROM employees ORDER BY job_title ASC";
         return jdbcTemplate.queryForList(sql, String.class);
     }
 
-    public Optional<Employee> findById(int calisanId) {
-        String sql = "SELECT calisan_id, isim, soyisim, gorev, yas, maas, created_at " +
-                     "FROM calisanlar WHERE calisan_id = ?";
-        return jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER, calisanId).stream().findFirst();
+    public Optional<Employee> findById(int employeeId) {
+        String sql = "SELECT employee_id, first_name, last_name, job_title, age, salary, created_at " +
+                     "FROM employees WHERE employee_id = ?";
+        return jdbcTemplate.query(sql, EMPLOYEE_ROW_MAPPER, employeeId).stream().findFirst();
     }
 
     public int countAll() {
-        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM calisanlar", Integer.class);
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM employees", Integer.class);
         return count != null ? count : 0;
     }
 
     public BigDecimal calculateTotalSalary() {
         BigDecimal total = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(SUM(maas), 0) FROM calisanlar",
+                "SELECT COALESCE(SUM(salary), 0) FROM employees",
                 BigDecimal.class
         );
         return total != null ? total : BigDecimal.ZERO;
@@ -80,7 +80,7 @@ public class EmployeeRepository {
 
     public BigDecimal calculateAverageSalary() {
         BigDecimal avg = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(ROUND(AVG(maas), 2), 0) FROM calisanlar",
+                "SELECT COALESCE(ROUND(AVG(salary), 2), 0) FROM employees",
                 BigDecimal.class
         );
         return avg != null ? avg : BigDecimal.ZERO;
@@ -88,43 +88,43 @@ public class EmployeeRepository {
 
     public BigDecimal calculateAverageAge() {
         BigDecimal avg = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(ROUND(AVG(yas), 1), 0) FROM calisanlar",
+                "SELECT COALESCE(ROUND(AVG(age), 1), 0) FROM employees",
                 BigDecimal.class
         );
         return avg != null ? avg : BigDecimal.ZERO;
     }
 
     public int insert(Employee employee) {
-        String sql = "INSERT INTO calisanlar (isim, soyisim, gorev, yas, maas) " +
-                     "VALUES (?, ?, ?, ?, ?) RETURNING calisan_id";
+        String sql = "INSERT INTO employees (first_name, last_name, job_title, age, salary) " +
+                     "VALUES (?, ?, ?, ?, ?) RETURNING employee_id";
         Integer id = jdbcTemplate.queryForObject(
                 sql,
                 Integer.class,
-                employee.getIsim(),
-                employee.getSoyisim(),
-                employee.getGorev(),
-                employee.getYas(),
-                employee.getMaas()
+                employee.getFirstName(),
+                employee.getLastName(),
+                employee.getJobTitle(),
+                employee.getAge(),
+                employee.getSalary()
         );
         return id != null ? id : 0;
     }
 
     public void update(Employee employee) {
-        String sql = "UPDATE calisanlar SET isim = ?, soyisim = ?, gorev = ?, yas = ?, maas = ? " +
-                     "WHERE calisan_id = ?";
+        String sql = "UPDATE employees SET first_name = ?, last_name = ?, job_title = ?, age = ?, salary = ? " +
+                     "WHERE employee_id = ?";
         jdbcTemplate.update(
                 sql,
-                employee.getIsim(),
-                employee.getSoyisim(),
-                employee.getGorev(),
-                employee.getYas(),
-                employee.getMaas(),
-                employee.getCalisanId()
+                employee.getFirstName(),
+                employee.getLastName(),
+                employee.getJobTitle(),
+                employee.getAge(),
+                employee.getSalary(),
+                employee.getEmployeeId()
         );
     }
 
-    public int deleteById(int calisanId) {
-        String sql = "DELETE FROM calisanlar WHERE calisan_id = ?";
-        return jdbcTemplate.update(sql, calisanId);
+    public int deleteById(int employeeId) {
+        String sql = "DELETE FROM employees WHERE employee_id = ?";
+        return jdbcTemplate.update(sql, employeeId);
     }
 }

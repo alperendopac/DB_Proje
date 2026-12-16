@@ -31,8 +31,8 @@
                     <div class="kpi-value" th:text="${currencySymbol} + ${#numbers.formatDecimal(todayRevenue, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
                     <div class="kpi-sub"><span th:text="${totalSalesCount}">0</span> total orders (<span th:text="${currencySymbol} + ${#numbers.formatDecimal(totalRevenue, 1, 'COMMA', 2, 'POINT')}">$0.00</span>)</div>
                 </div>
-                <div class="kpi-card" th:if="${@perm.can('calisanlar', 'SELECT')}">
-                    <div class="kpi-label">Employees (Çalışanlar)</div>
+                <div class="kpi-card" th:if="${@perm.can('employees', 'SELECT')}">
+                    <div class="kpi-label">Employees</div>
                     <div class="kpi-value" th:text="${totalEmployees}">0</div>
                     <div class="kpi-sub"><a th:href="@{/employees}">Open Employees Table &rarr;</a></div>
                 </div>
@@ -98,7 +98,7 @@
                     <p th:if="${#lists.isEmpty(recentSales)}" style="color: var(--text-muted);">No sales recorded yet.</p>
                 </div>
 
-                <!-- Show active role privileges summary card when user does not see sales (e.g. CALISAN / REYON_SEFI) -->
+                <!-- Show active role privileges summary card when user does not see sales (e.g. EMPLOYEE / SECTION_LEAD) -->
                 <div class="card" th:unless="${@perm.can('sales', 'SELECT')}">
                     <div class="card-header">
                         <h2>Active Role &amp; Table Privileges</h2>

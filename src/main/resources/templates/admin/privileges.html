@@ -14,7 +14,7 @@
                     <h3>Executed PostgreSQL DCL Statements</h3>
                     <span class="badge badge-success">Live DBMS Sync</span>
                 </div>
-                <pre class="sql-preview" th:text="${#strings.listJoin(executedSqlList, '&#10;')}">GRANT SELECT ON TABLE calisanlar TO role_reyon_sefi;</pre>
+                <pre class="sql-preview" th:text="${#strings.listJoin(executedSqlList, '&#10;')}">GRANT SELECT ON TABLE employees TO role_section_lead;</pre>
             </div>
 
             <!-- Section 1: Live PostgreSQL Tables Discovered Directly from information_schema.tables -->
@@ -39,8 +39,8 @@
                         </thead>
                         <tbody>
                         <tr th:each="t : ${liveTables}">
-                            <td><strong th:text="${t.tableName}">calisanlar</strong></td>
-                            <td><code style="font-size:0.8rem;" th:text="${t.columnsSummary}">calisan_id, isim, soyisim</code></td>
+                            <td><strong th:text="${t.tableName}">employees</strong></td>
+                            <td><code style="font-size:0.8rem;" th:text="${t.columnsSummary}">employee_id, first_name, last_name</code></td>
                             <td><span class="badge badge-neutral" th:text="${t.rowCount}">0</span></td>
                             <td style="white-space:nowrap;">
                                 <a th:if="${t.appRoute != null}" th:href="@{${t.appRoute}}" class="btn btn-secondary btn-sm">Open Table &rarr;</a>
@@ -61,7 +61,7 @@
                 <div class="card-header">
                     <h2>SQL DCL Console — GRANT / REVOKE Object Privileges</h2>
                     <form th:action="@{/admin/privileges/reset-defaults}" method="post" class="inline-form"
-                          onsubmit="return confirm('Reset CALISAN, REYON_SEFI, MUDUR, and ADMIN back to default privileges?');">
+                          onsubmit="return confirm('Reset EMPLOYEE, SECTION_LEAD, MANAGER, and ADMIN back to default privileges?');">
                         <button type="submit" class="btn btn-secondary btn-sm">Reset Default Privileges</button>
                     </form>
                 </div>
@@ -94,7 +94,7 @@
                             <option th:each="tbl : ${manageableTables}"
                                     th:value="${tbl.tableName}"
                                     th:text="${tbl.tableName + ' (' + tbl.rowCount + ' rows)'}"
-                                    th:selected="${tbl.tableName == 'calisanlar'}"></option>
+                                    th:selected="${tbl.tableName == 'employees'}"></option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -105,7 +105,7 @@
                                     th:value="${r.roleCode}"
                                     th:attr="data-pg=${r.pgRoleName}"
                                     th:text="${r.displayName + ' (' + r.roleCode + ')'}"
-                                    th:selected="${r.roleCode == 'REYON_SEFI'}"></option>
+                                    th:selected="${r.roleCode == 'SECTION_LEAD'}"></option>
                         </select>
                     </div>
                     <div class="form-group" style="justify-content:flex-end;">
@@ -115,7 +115,7 @@
 
                 <div style="margin-top:8px;">
                     <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">SQL PREVIEW:</span>
-                    <pre class="sql-preview" id="sqlPreviewBox">GRANT SELECT ON TABLE calisanlar TO role_reyon_sefi;</pre>
+                    <pre class="sql-preview" id="sqlPreviewBox">GRANT SELECT ON TABLE employees TO role_section_lead;</pre>
                 </div>
             </div>
 
@@ -125,7 +125,7 @@
                     <div>
                         <h2 style="display:inline;" th:text="${role.displayName}">Role Name</h2>
                         <span class="badge" style="margin-left:8px;"
-                              th:classappend="${role.roleCode == 'ADMIN'} ? 'badge-admin' : (${role.roleCode == 'MUDUR'} ? 'badge-mudur' : (${role.roleCode == 'REYON_SEFI'} ? 'badge-reyon' : 'badge-staff'))"
+                              th:classappend="${role.roleCode == 'ADMIN'} ? 'badge-admin' : (${role.roleCode == 'MANAGER'} ? 'badge-manager' : (${role.roleCode == 'SECTION_LEAD'} ? 'badge-section-lead' : 'badge-staff'))"
                               th:text="${role.roleCode}">ROLE</span>
                         <code style="margin-left:8px; font-size:0.8rem; color:var(--text-muted);" th:text="'PG Role: ' + ${role.pgRoleName}">role_x</code>
                         <span class="badge badge-neutral" style="margin-left:6px;" th:text="${role.userCount} + ' user(s)'">0 users</span>
@@ -161,7 +161,7 @@
                             <tbody>
                             <tr th:each="tbl : ${manageableTables}">
                                 <td>
-                                    <strong th:text="${tbl.tableName}">calisanlar</strong>
+                                    <strong th:text="${tbl.tableName}">employees</strong>
                                     <span class="badge badge-neutral" style="margin-left:6px;" th:text="${tbl.rowCount} + ' rows'">0 rows</span>
                                     <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">
                                         <code th:text="${tbl.columnsSummary}">cols</code>
@@ -218,11 +218,11 @@
                     <div class="form-group">
                         <label for="newRoleCode">Role Code (Uppercase) *</label>
                         <input type="text" id="newRoleCode" name="roleCode" required pattern="[A-Za-z][A-Za-z0-9_]{1,29}"
-                               placeholder="e.g. DEPO_SORUMLUSU">
+                               placeholder="e.g. WAREHOUSE_CLERK">
                     </div>
                     <div class="form-group">
                         <label for="newDisplayName">Display Name *</label>
-                        <input type="text" id="newDisplayName" name="displayName" required placeholder="e.g. Depo Sorumlusu">
+                        <input type="text" id="newDisplayName" name="displayName" required placeholder="e.g. Warehouse Clerk">
                     </div>
                     <div class="form-group">
                         <label for="newRoleDesc">Description</label>
@@ -258,7 +258,7 @@
                         </thead>
                         <tbody>
                         <tr th:each="g : ${pgGrants}">
-                            <td><code th:text="${g.grantee}">role_calisan</code></td>
+                            <td><code th:text="${g.grantee}">role_employee</code></td>
                             <td th:text="${g.tableSchema}">public</td>
                             <td><strong th:text="${g.tableName}">products</strong></td>
                             <td>

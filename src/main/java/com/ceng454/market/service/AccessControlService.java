@@ -126,7 +126,7 @@ public class AccessControlService {
 
     @Transactional
     public List<String> resetBuiltInDefaults(String actorUsername) {
-        List<String> builtIns = List.of("ADMIN", "MUDUR", "REYON_SEFI", "CALISAN");
+        List<String> builtIns = List.of("ADMIN", "MANAGER", "SECTION_LEAD", "EMPLOYEE");
         for (String roleCode : builtIns) {
             accessControlRepository.deleteAllTablePrivilegesForRole(roleCode);
             for (String sysPriv : AccessControlRepository.SYSTEM_PRIVILEGES) {
@@ -341,45 +341,45 @@ public class AccessControlService {
             }
         }
 
-        // MUDUR (Müdür): Full inventory/stock/sales access + SELECT, INSERT, UPDATE on calisanlar
+        // MANAGER: Full inventory/stock/sales access + SELECT, INSERT, UPDATE on employees
         for (String table : List.of("products", "stock_movements", "categories", "suppliers", "sales", "sale_items")) {
             if (liveTables.contains(table)) {
                 for (String priv : AccessControlRepository.OBJECT_PRIVILEGES) {
-                    accessControlRepository.insertTablePrivilege("MUDUR", table, priv, grantedBy);
+                    accessControlRepository.insertTablePrivilege("MANAGER", table, priv, grantedBy);
                 }
             }
         }
-        if (liveTables.contains("calisanlar")) {
-            accessControlRepository.insertTablePrivilege("MUDUR", "calisanlar", "SELECT", grantedBy);
-            accessControlRepository.insertTablePrivilege("MUDUR", "calisanlar", "INSERT", grantedBy);
-            accessControlRepository.insertTablePrivilege("MUDUR", "calisanlar", "UPDATE", grantedBy);
+        if (liveTables.contains("employees")) {
+            accessControlRepository.insertTablePrivilege("MANAGER", "employees", "SELECT", grantedBy);
+            accessControlRepository.insertTablePrivilege("MANAGER", "employees", "INSERT", grantedBy);
+            accessControlRepository.insertTablePrivilege("MANAGER", "employees", "UPDATE", grantedBy);
         }
 
-        // REYON_SEFI (Reyon Şefi): Add/update/delete/read products, read & manage stock, read categories/suppliers
-        // NO access to calisanlar by default (Admin can grant it dynamically!)
+        // SECTION_LEAD: Add/update/delete/read products, read & manage stock, read categories/suppliers
+        // NO access to employees by default (Admin can grant it dynamically!)
         if (liveTables.contains("products")) {
             for (String priv : AccessControlRepository.OBJECT_PRIVILEGES) {
-                accessControlRepository.insertTablePrivilege("REYON_SEFI", "products", priv, grantedBy);
+                accessControlRepository.insertTablePrivilege("SECTION_LEAD", "products", priv, grantedBy);
             }
         }
         if (liveTables.contains("stock_movements")) {
-            accessControlRepository.insertTablePrivilege("REYON_SEFI", "stock_movements", "SELECT", grantedBy);
-            accessControlRepository.insertTablePrivilege("REYON_SEFI", "stock_movements", "INSERT", grantedBy);
-            accessControlRepository.insertTablePrivilege("REYON_SEFI", "stock_movements", "UPDATE", grantedBy);
+            accessControlRepository.insertTablePrivilege("SECTION_LEAD", "stock_movements", "SELECT", grantedBy);
+            accessControlRepository.insertTablePrivilege("SECTION_LEAD", "stock_movements", "INSERT", grantedBy);
+            accessControlRepository.insertTablePrivilege("SECTION_LEAD", "stock_movements", "UPDATE", grantedBy);
         }
         if (liveTables.contains("categories")) {
-            accessControlRepository.insertTablePrivilege("REYON_SEFI", "categories", "SELECT", grantedBy);
+            accessControlRepository.insertTablePrivilege("SECTION_LEAD", "categories", "SELECT", grantedBy);
         }
         if (liveTables.contains("suppliers")) {
-            accessControlRepository.insertTablePrivilege("REYON_SEFI", "suppliers", "SELECT", grantedBy);
+            accessControlRepository.insertTablePrivilege("SECTION_LEAD", "suppliers", "SELECT", grantedBy);
         }
 
-        // CALISAN (Çalışan): Read-only stock checking ONLY (products & stock_movements SELECT)
+        // EMPLOYEE: Read-only stock checking ONLY (products & stock_movements SELECT)
         if (liveTables.contains("products")) {
-            accessControlRepository.insertTablePrivilege("CALISAN", "products", "SELECT", grantedBy);
+            accessControlRepository.insertTablePrivilege("EMPLOYEE", "products", "SELECT", grantedBy);
         }
         if (liveTables.contains("stock_movements")) {
-            accessControlRepository.insertTablePrivilege("CALISAN", "stock_movements", "SELECT", grantedBy);
+            accessControlRepository.insertTablePrivilege("EMPLOYEE", "stock_movements", "SELECT", grantedBy);
         }
     }
 
@@ -388,15 +388,15 @@ public class AccessControlService {
         for (String sp : AccessControlRepository.SYSTEM_PRIVILEGES) {
             accessControlRepository.insertSystemPrivilege("ADMIN", sp, SYSTEM_PRIVILEGE_DESCRIPTIONS.get(sp), grantedBy);
         }
-        // MUDUR & REYON_SEFI: CREATE_SESSION, VIEW_DASHBOARD, VIEW_REPORTS
-        for (String roleCode : List.of("MUDUR", "REYON_SEFI")) {
+        // MANAGER & SECTION_LEAD: CREATE_SESSION, VIEW_DASHBOARD, VIEW_REPORTS
+        for (String roleCode : List.of("MANAGER", "SECTION_LEAD")) {
             for (String sp : List.of("CREATE_SESSION", "VIEW_DASHBOARD", "VIEW_REPORTS")) {
                 accessControlRepository.insertSystemPrivilege(roleCode, sp, SYSTEM_PRIVILEGE_DESCRIPTIONS.get(sp), grantedBy);
             }
         }
-        // CALISAN: CREATE_SESSION, VIEW_DASHBOARD
+        // EMPLOYEE: CREATE_SESSION, VIEW_DASHBOARD
         for (String sp : List.of("CREATE_SESSION", "VIEW_DASHBOARD")) {
-            accessControlRepository.insertSystemPrivilege("CALISAN", sp, SYSTEM_PRIVILEGE_DESCRIPTIONS.get(sp), grantedBy);
+            accessControlRepository.insertSystemPrivilege("EMPLOYEE", sp, SYSTEM_PRIVILEGE_DESCRIPTIONS.get(sp), grantedBy);
         }
     }
 

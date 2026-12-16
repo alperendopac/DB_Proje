@@ -15,11 +15,14 @@ CREATE TABLE IF NOT EXISTS roles (
 
 INSERT INTO roles (role_code, display_name, pg_role_name, description, is_system)
 VALUES
-    ('ADMIN',      'Admin (Yönetici)', 'role_admin',      'Full system & object privileges; manages users, roles, and GRANT/REVOKE access control', TRUE),
-    ('MUDUR',      'Müdür',            'role_mudur',      'Full inventory and stock management plus access to view and add records in the employees (calisanlar) table', TRUE),
-    ('REYON_SEFI', 'Reyon Şefi',       'role_reyon_sefi', 'Can add, edit, and remove products and read all stock levels and stock movements', TRUE),
-    ('CALISAN',    'Çalışan',          'role_calisan',    'Read-only access to check product stocks and stock movements', TRUE)
-ON CONFLICT (role_code) DO NOTHING;
+    ('ADMIN',        'Admin',        'role_admin',        'Full system & object privileges; manages users, roles, and GRANT/REVOKE access control', TRUE),
+    ('MANAGER',      'Manager',      'role_manager',      'Full inventory and stock management plus access to view, add, and update records in the employees table', TRUE),
+    ('SECTION_LEAD', 'Section Lead', 'role_section_lead', 'Can add, edit, and remove products and read all stock levels and stock movements', TRUE),
+    ('EMPLOYEE',     'Employee',     'role_employee',     'Read-only access to check product stocks and stock movements', TRUE)
+ON CONFLICT (role_code) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    pg_role_name = EXCLUDED.pg_role_name,
+    description  = EXCLUDED.description;
 
 CREATE TABLE IF NOT EXISTS users (
     user_id       SERIAL PRIMARY KEY,
@@ -33,10 +36,10 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TIMESTAMP
 );
 
--- Migrate legacy users table (which previously had CHECK (role IN ('ADMIN', 'STAFF')))
+-- Ensure legacy role constraint is removed if upgrading from an older schema
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ALTER COLUMN role TYPE VARCHAR(30);
-UPDATE users SET role = 'CALISAN' WHERE role = 'STAFF';
+UPDATE users SET role = 'EMPLOYEE' WHERE role = 'STAFF';
 
 CREATE TABLE IF NOT EXISTS role_table_privileges (
     role_code      VARCHAR(30) NOT NULL REFERENCES roles(role_code) ON DELETE CASCADE,
@@ -56,14 +59,14 @@ CREATE TABLE IF NOT EXISTS role_system_privileges (
     PRIMARY KEY (role_code, privilege_name)
 );
 
-CREATE TABLE IF NOT EXISTS calisanlar (
-    calisan_id SERIAL PRIMARY KEY,
-    isim       VARCHAR(80)    NOT NULL,
-    soyisim    VARCHAR(80)    NOT NULL,
-    gorev      VARCHAR(100)   NOT NULL,
-    yas        INT            NOT NULL CHECK (yas >= 18 AND yas <= 100),
-    maas       NUMERIC(10, 2) NOT NULL CHECK (maas >= 0),
-    created_at TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS employees (
+    employee_id SERIAL PRIMARY KEY,
+    first_name  VARCHAR(80)    NOT NULL,
+    last_name   VARCHAR(80)    NOT NULL,
+    job_title   VARCHAR(100)   NOT NULL,
+    age         INT            NOT NULL CHECK (age >= 18 AND age <= 100),
+    salary      NUMERIC(10, 2) NOT NULL CHECK (salary >= 0),
+    created_at  TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -151,5 +154,5 @@ CREATE INDEX IF NOT EXISTS idx_stock_mov_prod    ON stock_movements(product_id);
 CREATE INDEX IF NOT EXISTS idx_sales_date        ON sales(sale_date);
 CREATE INDEX IF NOT EXISTS idx_audit_created_at  ON audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_action_type ON audit_logs(action_type);
-CREATE INDEX IF NOT EXISTS idx_calisanlar_gorev  ON calisanlar(gorev);
+CREATE INDEX IF NOT EXISTS idx_employees_job_title ON employees(job_title);
 CREATE INDEX IF NOT EXISTS idx_role_tab_privs    ON role_table_privileges(role_code, table_name);
